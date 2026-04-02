@@ -42,7 +42,7 @@ export default function Maid() {
           const map = {};
           data.forEach(l => {
             const key = l.date?.split("T")[0] || l.date;
-            if (l.present === true || l.present === false) map[key] = l.present;
+            if (l.present === true) map[key] = true;
           });
           setLogs(map);
         }
@@ -185,7 +185,6 @@ export default function Maid() {
               const isToday = year === now.getFullYear() && month === now.getMonth() && day === now.getDate();
               const cls = isOff ? "other-month"
                 : val === true  ? "maid-present"
-                : val === false ? "not-delivered"
                 : "";
               return (
                 <button key={day}
