@@ -42,7 +42,7 @@ export default function Maid() {
           const map = {};
           data.forEach(l => {
             const key = l.date?.split("T")[0] || l.date;
-            map[key] = l.present;
+            if (l.present === true || l.present === false) map[key] = l.present;
           });
           setLogs(map);
         }
@@ -70,13 +70,13 @@ export default function Maid() {
   const handleDayTap = (day) => {
     const key = dateStr(day);
     const current = logs[key];
-    if (current === undefined) {
-      // First tap — mark present
+    if (current === undefined || current === false) {
+      // Not marked or unmarked — mark as present
       setLogs(prev => ({ ...prev, [key]: true }));
       saveLog(key, true);
       showToast("Maid came today!");
     } else {
-      // Already marked — open edit modal
+      // Already marked present — open edit modal
       setEditModal({ day, key, present: current });
     }
   };

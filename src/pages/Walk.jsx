@@ -58,7 +58,7 @@ export default function Walk() {
           const map = {};
           data.forEach(l => {
             const key = l.date?.split("T")[0] || l.date;
-            map[key] = { id: l.id, walked: l.walked, duration: l.duration || 30, notes: l.notes || "" };
+            if (l.walked) map[key] = { id: l.id, walked: l.walked, duration: l.duration || 30, notes: l.notes || "" };
           });
           setLogs(map);
         }

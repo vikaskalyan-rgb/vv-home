@@ -63,7 +63,7 @@ export default function Garden() {
           const map = {};
           data.forEach(l => {
             const key = l.date?.split("T")[0] || l.date;
-            map[key] = { id: l.id, morning: l.morning, evening: l.evening };
+            if (l.morning || l.evening) map[key] = { id: l.id, morning: l.morning, evening: l.evening };
           });
           setLogs(map);
         }
