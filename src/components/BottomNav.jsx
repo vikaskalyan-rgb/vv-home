@@ -11,18 +11,31 @@ function LeafIcon({ size = 20 }) {
   );
 }
 
+
+function WalkIcon({ size = 20 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="13" cy="4" r="1"/>
+      <path d="M7 21l2-4 3 2 2-8"/>
+      <path d="M15 21l-2-8-3 2-2-6"/>
+      <path d="M7 11l2-6 3 2 3-2 2 5"/>
+    </svg>
+  );
+}
 const MAIN = [
   { id:"dashboard", IconComp:Icon.LayoutDash,  label:"Home"     },
-   { id:"milk",      IconComp:Icon.Milk,         label:"Milk"     },
+  { id:"milk",      IconComp:Icon.Milk,         label:"Milk"     },
   { id:"maid",     IconComp:Icon.Broom,      label:"Maid"    },
   { id:"garden",   IconComp:LeafIcon,        label:"Garden"  },
+  { id:"walk",     IconComp:WalkIcon,        label:"Walk"    },
   { id:"expenses",  IconComp:Icon.Wallet,       label:"Expenses" },
   { id:"more",      IconComp:Icon.More,         label:"More"     },
 ];
 
 const MORE = [
-  { id:"grocery",   IconComp:Icon.ShoppingCart, label:"Grocery"  },
   { id:"savings",  IconComp:Icon.PiggyBank,  label:"Savings" },
+  { id:"grocery",   IconComp:Icon.ShoppingCart, label:"Grocery"  },
   { id:"periods",  IconComp:Icon.Flower,     label:"Health"  },
   { id:"bills",    IconComp:Icon.Bell,       label:"Bills"   },
 ];

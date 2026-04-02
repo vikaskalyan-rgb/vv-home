@@ -8,6 +8,7 @@ import Savings from "./pages/Savings";
 import Grocery from "./pages/Grocery";
 import Bills from "./pages/Bills";
 import Garden from "./pages/Garden";
+import Walk from "./pages/Walk";
 import Sidebar from "./components/Sidebar";
 import BottomNav from "./components/BottomNav";
 import PWAInstallPrompt from "./components/PWAInstallPrompt";
@@ -24,12 +25,25 @@ function LeafIcon({ size = 17 }) {
   );
 }
 
+
+function WalkIcon({ size = 17 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="13" cy="4" r="1"/>
+      <path d="M7 21l2-4 3 2 2-8"/>
+      <path d="M15 21l-2-8-3 2-2-6"/>
+      <path d="M7 11l2-6 3 2 3-2 2 5"/>
+    </svg>
+  );
+}
 const PAGE_TITLES = {
   dashboard: "Home",     expenses: "Expenses",
   savings:   "Savings",  milk:     "Milk Delivery",
   maid:      "Maid",     periods:  "Health",
   grocery:   "Grocery",  bills:    "Bills",
   garden:    "Garden",
+  walk:      "Walks",
 };
 
 const PAGE_ICONS = {
@@ -38,6 +52,7 @@ const PAGE_ICONS = {
   maid:      Icon.Broom,      periods:  Icon.Flower,
   grocery:   Icon.ShoppingCart, bills:  Icon.Bell,
   garden:    LeafIcon,
+  walk:      WalkIcon,
 };
 
 export default function App() {
@@ -61,6 +76,7 @@ export default function App() {
     maid:      <Maid />,      periods:  <Periods />,
     grocery:   <Grocery />,   bills:    <Bills />,
     garden:    <Garden />,
+    walk:      <Walk />,
   };
 
   const ActivePageIcon = PAGE_ICONS[activePage] || Icon.LayoutDash;
