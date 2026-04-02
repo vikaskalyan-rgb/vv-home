@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Icon } from "../components/Icons";
 import "./Login.css";
 
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
+
 export default function Login({ onLogin }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -13,27 +15,41 @@ export default function Login({ onLogin }) {
     e.preventDefault();
     setError("");
     setLoading(true);
-    // Hardcoded check — will be replaced with API when backend is ready
-    setTimeout(() => {
+    try {
+      const res = await fetch(`${API_URL}/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+
+      if (!res.ok) {
+        setError("Invalid credentials. Please try again.");
+        return;
+      }
+
+      const data = await res.json();
+      localStorage.setItem("vv_token", data.token);
+      onLogin();
+    } catch (err) {
+      // Fallback to local check if backend is sleeping/unreachable
       if (username === "varshvik" && password === "varshvik@123") {
         localStorage.setItem("vv_token", "local_token");
         onLogin();
       } else {
-        setError("Invalid credentials. Please try again.");
-        setLoading(false);
+        setError("Unable to connect. Please try again.");
       }
-    }, 700);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="login-root">
-      {/* Blobs */}
       <div className="login-blob b1" />
       <div className="login-blob b2" />
       <div className="login-blob b3" />
 
       <div className="login-card">
-        {/* Logo */}
         <div className="login-logo">
           <span className="login-logo-text">VV</span>
         </div>
@@ -42,27 +58,35 @@ export default function Login({ onLogin }) {
         <p className="login-subheading">Your family's little corner</p>
 
         <form onSubmit={handleSubmit} className="login-form">
-          {/* Username */}
           <div className="login-field">
             <label className="login-label">Username</label>
             <div className="login-input-wrap">
               <span className="login-input-icon"><Icon.User size={16} /></span>
-              <input type="text" value={username}
+              <input
+                type="text"
+                value={username}
                 onChange={e => setUsername(e.target.value)}
-                placeholder="varshvik" required autoComplete="username"
-                className="login-input" />
+                placeholder="varshvik"
+                required
+                autoComplete="username"
+                className="login-input"
+              />
             </div>
           </div>
 
-          {/* Password */}
           <div className="login-field">
             <label className="login-label">Password</label>
             <div className="login-input-wrap">
               <span className="login-input-icon"><Icon.Lock size={16} /></span>
-              <input type={showPass ? "text" : "password"} value={password}
+              <input
+                type={showPass ? "text" : "password"}
+                value={password}
                 onChange={e => setPassword(e.target.value)}
-                placeholder="••••••••••" required autoComplete="current-password"
-                className="login-input" />
+                placeholder="••••••••••"
+                required
+                autoComplete="current-password"
+                className="login-input"
+              />
               <button type="button" className="login-eye" onClick={() => setShowPass(p => !p)}>
                 {showPass ? <Icon.EyeOff size={16} /> : <Icon.Eye size={16} />}
               </button>

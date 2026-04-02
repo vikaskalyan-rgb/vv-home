@@ -1,38 +1,110 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { Icon } from "../components/Icons";
 
-const DAYS   = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
-const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
+const DAYS    = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const MONTHS  = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+function getHeaders() {
+  return {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${localStorage.getItem("vv_token") || ""}`,
+  };
+}
 
 export default function Maid() {
   const now = new Date();
-  const [year, setYear]         = useState(now.getFullYear());
-  const [month, setMonth]       = useState(now.getMonth());
-  const [logs, setLogs]         = useState({}); // { "2025-04-03": true/false }
-  const [settings, setSettings] = useState({ dailyWage: 150, offDays: [0] }); // 0 = Sunday
+  const [year, setYear]           = useState(now.getFullYear());
+  const [month, setMonth]         = useState(now.getMonth());
+  const [logs, setLogs]           = useState({});  // { "2026-04-03": true/false }
+  const [settings, setSettings]   = useState({ dailyWage: 150, offDays: [0] });
   const [settingsModal, setSettingsModal] = useState(false);
-  const [toast, setToast]       = useState(null);
+  const [loading, setLoading]     = useState(true);
+  const [toast, setToast]         = useState(null);
 
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 3000); };
 
+  // Load settings once
+  useEffect(() => {
+    fetch(`${API_URL}/maid/settings`, { headers: getHeaders() })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        if (d) {
+          const offDays = typeof d.offDays === "string"
+            ? d.offDays.split(",").map(Number).filter(n => !isNaN(n))
+            : (Array.isArray(d.offDays) ? d.offDays : [0]);
+          setSettings({ dailyWage: d.dailyWage || 150, offDays });
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // Load logs when month/year changes
+  useEffect(() => {
+    setLoading(true);
+    fetch(`${API_URL}/maid?month=${month + 1}&year=${year}`, { headers: getHeaders() })
+      .then(r => r.ok ? r.json() : [])
+      .then(data => {
+        if (Array.isArray(data)) {
+          const map = {};
+          data.forEach(l => {
+            const key = l.date?.split("T")[0] || l.date;
+            map[key] = l.present;
+          });
+          setLogs(map);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [month, year]);
+
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const firstDay    = new Date(year, month, 1).getDay();
+  const dateStr     = (day) => `${year}-${String(month+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
 
-  const dateStr = (day) => `${year}-${String(month+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
+  const saveLog = async (key, present) => {
+    try {
+      await fetch(`${API_URL}/maid`, {
+        method: "POST",
+        headers: getHeaders(),
+        body: JSON.stringify({ date: key, present }),
+      });
+    } catch {}
+  };
 
   const toggleDay = (day) => {
     const key = dateStr(day);
-    setLogs(prev => ({ ...prev, [key]: !prev[key] }));
-    showToast(logs[dateStr(day)] ? "❌ Marked absent" : "✅ Maid came today!");
+    const newVal = !logs[key];
+    setLogs(prev => ({ ...prev, [key]: newVal }));
+    saveLog(key, newVal);
+    showToast(newVal ? "Maid came today!" : "Marked absent");
   };
 
-  // Monthly stats
+  const saveSettings = async () => {
+    const payload = {
+      dailyWage: settings.dailyWage,
+      offDays: settings.offDays.join(","),
+    };
+    try {
+      await fetch(`${API_URL}/maid/settings`, {
+        method: "PUT",
+        headers: getHeaders(),
+        body: JSON.stringify(payload),
+      });
+    } catch {}
+    setSettingsModal(false);
+    showToast("Settings saved!");
+  };
+
+  // Stats
   const offDaySet = new Set(Array.isArray(settings.offDays) ? settings.offDays : [0]);
   let present = 0, absent = 0, expected = 0;
   for (let d = 1; d <= daysInMonth; d++) {
     const dow = new Date(dateStr(d)).getDay();
     if (!offDaySet.has(dow)) expected++;
-    if (logs[dateStr(d)] === true)  present++;
-    else if (logs[dateStr(d)] === false) absent++;
+    const val = logs[dateStr(d)];
+    if (val === true)  present++;
+    else if (val === false) absent++;
   }
   const totalSalary = present * Number(settings.dailyWage || 0);
 
@@ -43,78 +115,101 @@ export default function Maid() {
     <div>
       <div className="page-header flex justify-between items-center" style={{ flexWrap:"wrap", gap:"0.75rem" }}>
         <div>
-          <h1 className="page-title">🧹 <span>Maid Attendance</span></h1>
+          <h1 className="page-title"><Icon.Broom size={28} style={{ verticalAlign:"middle", marginRight:8, color:"var(--blush-400)" }} /><em style={{ fontStyle:"italic", color:"var(--blush-500)" }}>Maid Attendance</em></h1>
           <p className="page-subtitle">Track daily attendance & monthly salary</p>
         </div>
-        <button className="btn btn-secondary btn-sm" onClick={() => setSettingsModal(true)}>⚙️ Settings</button>
+        <button className="btn btn-secondary btn-sm" onClick={() => setSettingsModal(true)}>
+          <Icon.Settings size={14} /> Settings
+        </button>
       </div>
 
+      {/* Stats */}
       <div className="stats-grid">
         <div className="stat-card sage">
-          <div className="stat-icon">✅</div><div className="stat-label">Present</div>
+          <div className="stat-card-icon"><Icon.CheckCircle /></div>
+          <div className="stat-label">Present</div>
           <div className="stat-value" style={{ fontSize:"1.6rem" }}>{present}</div>
         </div>
-        <div className="stat-card rose">
-          <div className="stat-icon">❌</div><div className="stat-label">Absent</div>
+        <div className="stat-card pink">
+          <div className="stat-card-icon"><Icon.X /></div>
+          <div className="stat-label">Absent</div>
           <div className="stat-value" style={{ fontSize:"1.6rem" }}>{absent}</div>
         </div>
-        <div className="stat-card gold">
-          <div className="stat-icon">📅</div><div className="stat-label">Expected Days</div>
+        <div className="stat-card lavender">
+          <div className="stat-card-icon"><Icon.Calendar /></div>
+          <div className="stat-label">Expected Days</div>
           <div className="stat-value" style={{ fontSize:"1.6rem" }}>{expected}</div>
         </div>
-        <div className="stat-card terracotta">
-          <div className="stat-icon">💵</div><div className="stat-label">Salary This Month</div>
+        <div className="stat-card mauve">
+          <div className="stat-card-icon"><Icon.IndianRupee /></div>
+          <div className="stat-label">Salary This Month</div>
           <div className="stat-value" style={{ fontSize:"1.4rem" }}>₹{totalSalary}</div>
         </div>
       </div>
 
       <div className="card">
+        {/* Month nav */}
         <div className="flex justify-between items-center" style={{ marginBottom:"1.5rem" }}>
-          <button className="btn btn-ghost btn-sm" onClick={prevMonth}>‹ Prev</button>
+          <button className="btn btn-ghost btn-sm" onClick={prevMonth}>
+            <Icon.ChevronLeft size={16} /> Prev
+          </button>
           <h2 className="font-serif" style={{ fontSize:"1.4rem", fontWeight:600 }}>{MONTHS[month]} {year}</h2>
-          <button className="btn btn-ghost btn-sm" onClick={nextMonth}>Next ›</button>
+          <button className="btn btn-ghost btn-sm" onClick={nextMonth}>
+            Next <Icon.ChevronRight size={16} />
+          </button>
         </div>
 
+        {/* Legend */}
         <div className="flex gap-md" style={{ marginBottom:"1rem", flexWrap:"wrap" }}>
-          <div className="flex items-center gap-sm"><span style={{ width:14,height:14,borderRadius:"50%",background:"rgba(212,168,83,0.4)",display:"inline-block" }} /><span className="text-sm text-muted">Present</span></div>
-          <div className="flex items-center gap-sm"><span style={{ width:14,height:14,borderRadius:"50%",background:"rgba(232,145,126,0.3)",display:"inline-block" }} /><span className="text-sm text-muted">Absent</span></div>
-          <div className="flex items-center gap-sm"><span style={{ width:14,height:14,borderRadius:"50%",background:"#f5f5f5",border:"1px solid #ddd",display:"inline-block" }} /><span className="text-sm text-muted">Not marked</span></div>
+          <div className="flex items-center gap-sm"><span style={{ width:12,height:12,borderRadius:"50%",background:"rgba(212,165,181,0.4)",border:"1px solid var(--mauve)",display:"inline-block" }} /><span className="text-sm text-soft">Present</span></div>
+          <div className="flex items-center gap-sm"><span style={{ width:12,height:12,borderRadius:"50%",background:"var(--blush-50)",border:"1px solid var(--blush-200)",display:"inline-block" }} /><span className="text-sm text-soft">Absent</span></div>
+          <div className="flex items-center gap-sm"><span style={{ width:12,height:12,borderRadius:"50%",background:"var(--warm-100)",border:"1px solid var(--warm-200)",display:"inline-block" }} /><span className="text-sm text-soft">Day Off</span></div>
         </div>
 
-        <div className="cal-grid">
-          {DAYS.map(d => <div key={d} className="cal-day-header">{d}</div>)}
-          {Array(firstDay).fill(null).map((_,i) => <div key={`e${i}`} className="cal-day empty" />)}
-          {Array(daysInMonth).fill(null).map((_,i) => {
-            const day = i + 1;
-            const key = dateStr(day);
-            const dow = new Date(key).getDay();
-            const isOff   = offDaySet.has(dow);
-            const status  = logs[key]; // true=present, false=absent, undefined=not marked
-            const isToday = year === now.getFullYear() && month === now.getMonth() && day === now.getDate();
-            const cls = isOff ? "other-month" : status === true ? "maid-present" : status === false ? "not-delivered" : "";
-            return (
-              <button key={day}
-                className={`cal-day ${cls} ${isToday ? "today" : ""}`}
-                onClick={() => !isOff && toggleDay(day)}
-                style={{ cursor: isOff ? "default" : "pointer" }}
-                title={isOff ? "Day off" : status === true ? "Present ✅" : status === false ? "Absent ❌" : "Not marked"}>
-                {day}
-              </button>
-            );
-          })}
-        </div>
+        {loading ? (
+          <div style={{ textAlign:"center", padding:"2rem" }}>
+            <div className="login-spinner" style={{ margin:"0 auto", borderTopColor:"var(--blush-400)" }} />
+          </div>
+        ) : (
+          <div className="cal-grid">
+            {DAYS.map(d => <div key={d} className="cal-day-header">{d}</div>)}
+            {Array(firstDay).fill(null).map((_,i) => <div key={`e${i}`} className="cal-day empty" />)}
+            {Array(daysInMonth).fill(null).map((_,i) => {
+              const day = i + 1;
+              const key = dateStr(day);
+              const dow = new Date(key).getDay();
+              const isOff   = offDaySet.has(dow);
+              const val     = logs[key];
+              const isToday = year === now.getFullYear() && month === now.getMonth() && day === now.getDate();
+              const cls = isOff ? "other-month"
+                : val === true  ? "maid-present"
+                : val === false ? "not-delivered"
+                : "";
+              return (
+                <button key={day}
+                  className={`cal-day ${cls} ${isToday ? "today" : ""}`}
+                  onClick={() => !isOff && toggleDay(day)}
+                  style={{ cursor: isOff ? "default" : "pointer" }}
+                  title={isOff ? "Day off" : val === true ? "Present" : val === false ? "Absent" : "Not marked"}>
+                  {day}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         <div className="divider" />
-        <div className="text-sm text-muted" style={{ textAlign:"center" }}>
+        <div className="text-sm text-soft" style={{ textAlign:"center" }}>
           ₹{settings.dailyWage}/day · {present} days × ₹{settings.dailyWage} = <strong>₹{totalSalary}</strong>
         </div>
       </div>
 
+      {/* Settings Modal */}
       {settingsModal && (
         <div className="modal-overlay" onClick={() => setSettingsModal(false)}>
           <div className="modal" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
-              <div className="modal-title">🧹 Maid Settings</div>
+              <div className="modal-title">Maid Settings</div>
               <button className="modal-close" onClick={() => setSettingsModal(false)}>✕</button>
             </div>
             <div className="form-group">
@@ -123,9 +218,9 @@ export default function Maid() {
                 onChange={e => setSettings(s => ({ ...s, dailyWage: parseFloat(e.target.value) || 0 }))} />
             </div>
             <div className="form-group">
-              <label className="form-label">Days Off (she doesn't come)</label>
+              <label className="form-label">Days Off</label>
               <div className="chip-group">
-                {DAYS.map((d,i) => (
+                {DAYS.map((d, i) => (
                   <button key={i} className={`chip ${(settings.offDays || []).includes(i) ? "selected" : ""}`}
                     onClick={() => setSettings(s => ({
                       ...s,
@@ -140,13 +235,13 @@ export default function Maid() {
             </div>
             <div className="flex gap-sm" style={{ justifyContent:"flex-end" }}>
               <button className="btn btn-ghost" onClick={() => setSettingsModal(false)}>Cancel</button>
-              <button className="btn btn-primary" onClick={() => { setSettingsModal(false); showToast("Settings saved! ✅"); }}>Save</button>
+              <button className="btn btn-primary" onClick={saveSettings}>Save</button>
             </div>
           </div>
         </div>
       )}
 
-      {toast && <div className="toast-container"><div className="toast success">{toast}</div></div>}
+      {toast && <div className="toast-container"><div className="toast success"><Icon.CheckCircle size={16} /> {toast}</div></div>}
     </div>
   );
 }

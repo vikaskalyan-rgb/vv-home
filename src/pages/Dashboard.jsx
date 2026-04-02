@@ -1,45 +1,68 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Icon } from "../components/Icons";
 
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
 const fmt = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
 
-const MOCK = {
-  totalIncome: 85000, totalExpenses: 32400, totalSavings: 15000,
-  vikasExpenses: 18200, varshaExpenses: 14200, milkThisMonth: 768,
-  maidDaysPresent: 18, maidDaysAbsent: 4,
-  savingsGoals: [
-    { name: "Emergency Fund", target: 50000, current: 18000 },
-    { name: "Vacation",        target: 30000, current: 8500  },
-    { name: "New Appliance",   target: 15000, current: 12000 },
-  ],
-  recentExpenses: [
-    { id:1, person:"Vikas",  category:"Food",      description:"Lunch",    amount:180,  date:"2025-03-30" },
-    { id:2, person:"Varsha", category:"Shopping",  description:"Saree",    amount:1500, date:"2025-03-29" },
-    { id:3, person:"Vikas",  category:"Transport", description:"Petrol",   amount:800,  date:"2025-03-28" },
-    { id:4, person:"Varsha", category:"Grocery",   description:"Groceries",amount:450,  date:"2025-03-27" },
-  ],
-  upcomingBills: [
-    { name:"Rent",        amount:12000, daysLeft:1 },
-    { name:"Electricity", amount:1200,  daysLeft:5 },
-    { name:"Jio Fiber",   amount:999,   daysLeft:8 },
-  ],
-};
+function getHeaders() {
+  return {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${localStorage.getItem("vv_token") || ""}`,
+  };
+}
 
 function greeting() {
   const h = new Date().getHours();
   return h < 12 ? "Morning" : h < 17 ? "Afternoon" : "Evening";
 }
 
+const EMPTY = {
+  totalIncome: 0, totalExpenses: 0, totalSavings: 0,
+  vikasExpenses: 0, varshaExpenses: 0, milkThisMonth: 0,
+  maidDaysPresent: 0, maidDaysAbsent: 0,
+  savingsGoals: [], recentExpenses: [], upcomingBills: [],
+};
+
 export default function Dashboard() {
-  const [stats] = useState(MOCK);
+  const [stats, setStats]     = useState(EMPTY);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch(`${API_URL}/dashboard`, { headers: getHeaders() })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (data) {
+          setStats({
+            ...EMPTY,
+            ...data,
+            savingsGoals:   Array.isArray(data.savingsGoals)   ? data.savingsGoals   : [],
+            recentExpenses: Array.isArray(data.recentExpenses) ? data.recentExpenses : [],
+            upcomingBills:  Array.isArray(data.upcomingBills)  ? data.upcomingBills  : [],
+          });
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
   const savings    = Number(stats.totalIncome) - Number(stats.totalExpenses);
-  const savingsPct = stats.totalIncome ? Math.round((savings / stats.totalIncome) * 100) : 0;
+  const savingsPct = Number(stats.totalIncome) > 0
+    ? Math.round((savings / Number(stats.totalIncome)) * 100) : 0;
   const monthName  = new Date().toLocaleString("default", { month: "long" });
+
+  if (loading) {
+    return (
+      <div style={{ display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", minHeight:"60vh", gap:"1rem" }}>
+        <div className="login-spinner" style={{ width:36, height:36, borderWidth:3, borderTopColor:"var(--blush-400)" }} />
+        <p className="text-soft">Loading your dashboard...</p>
+      </div>
+    );
+  }
 
   return (
     <div>
       <div className="page-header">
-        <h1 className="page-title">Good {greeting()}, <em>Vikas & Varsha</em></h1>
+        <h1 className="page-title">Good {greeting()}, <em style={{ color:"var(--blush-500)" }}>Vikas & Varsha</em></h1>
         <p className="page-subtitle">{monthName} {new Date().getFullYear()} · Here's how you're doing</p>
       </div>
 
@@ -60,7 +83,9 @@ export default function Dashboard() {
           <div className="stat-label">Saved This Month</div>
           <div className="stat-value">{fmt(savings)}</div>
           <div className={`stat-change ${savingsPct > 20 ? "up" : "down"}`}>
-            {savingsPct > 20 ? <Icon.TrendingUp size={12}/> : <Icon.TrendingDown size={12}/>}
+            {savingsPct > 20
+              ? <Icon.TrendingUp size={12} />
+              : <Icon.TrendingDown size={12} />}
             {savingsPct}% of income
           </div>
         </div>
@@ -72,6 +97,7 @@ export default function Dashboard() {
       </div>
 
       <div className="cards-grid">
+
         {/* Expense Split */}
         <div className="card">
           <div className="card-title"><Icon.User /> Expense Split</div>
@@ -83,7 +109,8 @@ export default function Dashboard() {
                   <span className="text-sm text-pink">{fmt(val)}</span>
                 </div>
                 <div className="progress-bar">
-                  <div className={`progress-fill ${color}`} style={{ width:`${stats.totalExpenses ? (val/stats.totalExpenses)*100 : 0}%` }} />
+                  <div className={`progress-fill ${color}`}
+                    style={{ width:`${Number(stats.totalExpenses) > 0 ? (Number(val)/Number(stats.totalExpenses))*100 : 0}%` }} />
                 </div>
               </div>
             ))}
@@ -98,78 +125,107 @@ export default function Dashboard() {
         {/* Savings Goals */}
         <div className="card">
           <div className="card-title"><Icon.Target /> Savings Goals</div>
-          <div style={{ display:"flex", flexDirection:"column", gap:"1rem" }}>
-            {stats.savingsGoals.map((g, i) => {
-              const pct = g.target ? Math.min(100, Math.round((g.current/g.target)*100)) : 0;
-              return (
-                <div key={i}>
-                  <div className="flex justify-between mb-sm">
-                    <span className="text-sm fw-600">{g.name}</span>
-                    <span className="text-sm text-soft">{fmt(g.current)} / {fmt(g.target)}</span>
+          {stats.savingsGoals.length === 0 ? (
+            <div className="empty-state" style={{ padding:"1.5rem" }}>
+              <div className="empty-state-icon"><Icon.PiggyBank /></div>
+              <div className="empty-state-text">No goals yet</div>
+              <div className="empty-state-sub">Go to Savings to create one!</div>
+            </div>
+          ) : (
+            <div style={{ display:"flex", flexDirection:"column", gap:"1rem" }}>
+              {stats.savingsGoals.map((g, i) => {
+                const pct = Number(g.target) > 0
+                  ? Math.min(100, Math.round((Number(g.current)/Number(g.target))*100)) : 0;
+                return (
+                  <div key={i}>
+                    <div className="flex justify-between mb-sm">
+                      <span className="text-sm fw-600">{g.name}</span>
+                      <span className="text-sm text-soft">{fmt(g.current)} / {fmt(g.target)}</span>
+                    </div>
+                    <div className="progress-bar">
+                      <div className="progress-fill sage" style={{ width:`${pct}%` }} />
+                    </div>
+                    <div className="text-sm text-soft mt-sm">{pct}% saved</div>
                   </div>
-                  <div className="progress-bar">
-                    <div className="progress-fill sage" style={{ width:`${pct}%` }} />
-                  </div>
-                  <div className="text-sm text-muted mt-sm">{pct}% saved</div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Recent Expenses */}
         <div className="card">
           <div className="card-title"><Icon.Receipt /> Recent Expenses</div>
-          <div style={{ display:"flex", flexDirection:"column", gap:"0.75rem" }}>
-            {stats.recentExpenses.map((e, i) => (
-              <div key={e.id || i} className="flex justify-between items-center">
-                <div className="flex items-center gap-sm">
-                  <div style={{
-                    width:36, height:36, borderRadius:"50%", flexShrink:0,
-                    background: e.person==="Vikas" ? "var(--blush-50)" : "var(--mauve-light)",
-                    display:"flex", alignItems:"center", justifyContent:"center",
-                    color: e.person==="Vikas" ? "var(--blush-500)" : "var(--mauve-deep)",
-                    fontFamily:"'Bodoni Moda',serif", fontSize:"0.9rem", fontWeight:600
-                  }}>
-                    {e.person?.[0]}
+          {stats.recentExpenses.length === 0 ? (
+            <div className="empty-state" style={{ padding:"1.5rem" }}>
+              <div className="empty-state-icon"><Icon.Wallet /></div>
+              <div className="empty-state-text">No expenses yet</div>
+              <div className="empty-state-sub">Add your first expense!</div>
+            </div>
+          ) : (
+            <div style={{ display:"flex", flexDirection:"column", gap:"0.75rem" }}>
+              {stats.recentExpenses.map((e, i) => (
+                <div key={e.id || i} className="flex justify-between items-center">
+                  <div className="flex items-center gap-sm">
+                    <div style={{
+                      width:36, height:36, borderRadius:"50%", flexShrink:0,
+                      background: e.person==="Vikas" ? "var(--blush-50)" : "var(--mauve-light)",
+                      display:"flex", alignItems:"center", justifyContent:"center",
+                      color: e.person==="Vikas" ? "var(--blush-500)" : "var(--mauve-deep)",
+                      fontFamily:"'Bodoni Moda',serif", fontSize:"0.9rem", fontWeight:600
+                    }}>
+                      {e.person?.[0] || "?"}
+                    </div>
+                    <div>
+                      <div className="text-sm fw-600">{e.description}</div>
+                      <div className="text-sm text-soft">{e.person} · {e.category}</div>
+                    </div>
                   </div>
-                  <div>
-                    <div className="text-sm fw-600">{e.description}</div>
-                    <div className="text-sm text-soft">{e.person} · {e.category}</div>
-                  </div>
+                  <div className="text-sm text-pink fw-600">{fmt(e.amount)}</div>
                 </div>
-                <div className="text-sm text-pink fw-600">{fmt(e.amount)}</div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Upcoming Bills */}
         <div className="card">
           <div className="card-title"><Icon.Bell /> Upcoming Bills</div>
-          <div style={{ display:"flex", flexDirection:"column", gap:"0.75rem" }}>
-            {stats.upcomingBills.map((b, i) => (
-              <div key={i} className="flex justify-between items-center">
-                <div>
-                  <div className="text-sm fw-600">{b.name}</div>
-                  <div className="text-sm text-soft">Due in {b.daysLeft} day{b.daysLeft!==1?"s":""}</div>
+          {stats.upcomingBills.length === 0 ? (
+            <div className="empty-state" style={{ padding:"1.5rem" }}>
+              <div className="empty-state-icon"><Icon.CheckCircle /></div>
+              <div className="empty-state-text">All bills paid!</div>
+            </div>
+          ) : (
+            <div style={{ display:"flex", flexDirection:"column", gap:"0.75rem" }}>
+              {stats.upcomingBills.map((b, i) => (
+                <div key={i} className="flex justify-between items-center">
+                  <div>
+                    <div className="text-sm fw-600">{b.name}</div>
+                    <div className="text-sm text-soft">
+                      Due in {b.daysLeft} day{b.daysLeft !== 1 ? "s" : ""}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-sm">
+                    <span className="text-sm fw-600">{fmt(b.amount)}</span>
+                    <span className={`badge ${Number(b.daysLeft) <= 3 ? "badge-pink" : "badge-lavender"}`}>
+                      {Number(b.daysLeft) <= 3
+                        ? <><Icon.AlertCircle size={10}/> Soon</>
+                        : <><Icon.Calendar size={10}/> {b.daysLeft}d</>}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-sm">
-                  <span className="text-sm fw-600">{fmt(b.amount)}</span>
-                  <span className={`badge ${b.daysLeft<=3?"badge-pink":"badge-lavender"}`}>
-                    {b.daysLeft<=3 ? <><Icon.AlertCircle size={11}/> Soon</> : <><Icon.Calendar size={11}/> {b.daysLeft}d</>}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Maid Summary */}
         <div className="card">
           <div className="card-title"><Icon.Broom /> Maid This Month</div>
           <div className="flex gap-md">
-            {[["Present", stats.maidDaysPresent, "var(--sage-light)", "var(--sage-deep)"], ["Absent", stats.maidDaysAbsent, "var(--blush-50)", "var(--blush-500)"]].map(([label, val, bg, color]) => (
+            {[["Present", stats.maidDaysPresent, "var(--sage-light)", "var(--sage-deep)"],
+              ["Absent",  stats.maidDaysAbsent,  "var(--blush-50)",  "var(--blush-500)"]].map(([label, val, bg, color]) => (
               <div key={label} style={{ flex:1, textAlign:"center", padding:"1rem", background:bg, borderRadius:14 }}>
                 <div style={{ fontSize:"2rem", fontFamily:"'Bodoni Moda',serif", fontWeight:400, color }}>{val}</div>
                 <div className="text-sm text-soft">{label}</div>
@@ -188,10 +244,16 @@ export default function Dashboard() {
                 <span className="text-sm">You saved <strong>{fmt(savings)}</strong> this month!</span>
               </div>
             )}
-            {stats.upcomingBills.some(b=>b.daysLeft<=3) && (
+            {savings <= 0 && Number(stats.totalExpenses) > 0 && (
               <div className="flex items-center gap-sm">
                 <Icon.AlertCircle size={16} style={{ color:"var(--blush-400)", flexShrink:0 }} />
-                <span className="text-sm">Bills are due very soon — don't forget!</span>
+                <span className="text-sm">Expenses exceed income this month — watch out!</span>
+              </div>
+            )}
+            {stats.upcomingBills.some(b => Number(b.daysLeft) <= 3) && (
+              <div className="flex items-center gap-sm">
+                <Icon.AlertCircle size={16} style={{ color:"var(--blush-400)", flexShrink:0 }} />
+                <span className="text-sm">Some bills are due very soon!</span>
               </div>
             )}
             <div className="flex items-center gap-sm">
@@ -200,6 +262,7 @@ export default function Dashboard() {
             </div>
           </div>
         </div>
+
       </div>
     </div>
   );

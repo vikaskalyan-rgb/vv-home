@@ -1,38 +1,80 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { Icon } from "../components/Icons";
 
-const DAYS   = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
-const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
+const DAYS    = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const MONTHS  = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+function getHeaders() {
+  return {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${localStorage.getItem("vv_token") || ""}`,
+  };
+}
 
 export default function Milk() {
   const now = new Date();
-  const [year, setYear]         = useState(now.getFullYear());
-  const [month, setMonth]       = useState(now.getMonth());
-  const [logs, setLogs]         = useState({});  // { "2025-04-03": { delivered: true, packets: 2 } }
-  const [settings, setSettings] = useState({ defaultPackets: 2, pricePerPacket: 24 });
+  const [year, setYear]           = useState(now.getFullYear());
+  const [month, setMonth]         = useState(now.getMonth());
+  const [logs, setLogs]           = useState({});
+  const [settings, setSettings]   = useState({ defaultPackets: 2, pricePerPacket: 24 });
   const [settingsModal, setSettingsModal] = useState(false);
-  const [editModal, setEditModal]         = useState(null);
-  const [toast, setToast]       = useState(null);
+  const [editModal, setEditModal] = useState(null);
+  const [loading, setLoading]     = useState(true);
+  const [toast, setToast]         = useState(null);
 
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 3000); };
 
+  // Load settings once
+  useEffect(() => {
+    fetch(`${API_URL}/milk/settings`, { headers: getHeaders() })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => { if (d) setSettings({ defaultPackets: d.defaultPackets, pricePerPacket: Number(d.pricePerPacket) }); })
+      .catch(() => {});
+  }, []);
+
+  // Load logs when month/year changes
+  useEffect(() => {
+    setLoading(true);
+    fetch(`${API_URL}/milk?month=${month + 1}&year=${year}`, { headers: getHeaders() })
+      .then(r => r.ok ? r.json() : [])
+      .then(data => {
+        if (Array.isArray(data)) {
+          const map = {};
+          data.forEach(l => {
+            const key = l.date?.split("T")[0] || l.date;
+            map[key] = { delivered: l.delivered, packets: l.packets };
+          });
+          setLogs(map);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [month, year]);
+
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const firstDay    = new Date(year, month, 1).getDay();
+  const dateStr     = (day) => `${year}-${String(month+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
 
-  const dateStr = (day) => `${year}-${String(month+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
+  const saveLog = async (key, entry) => {
+    try {
+      await fetch(`${API_URL}/milk`, {
+        method: "POST",
+        headers: getHeaders(),
+        body: JSON.stringify({ date: key, delivered: entry.delivered, packets: entry.packets }),
+      });
+    } catch {}
+  };
 
   const toggleDay = (day) => {
     const key = dateStr(day);
-    setLogs(prev => {
-      const existing = prev[key];
-      return {
-        ...prev,
-        [key]: existing
-          ? { ...existing, delivered: !existing.delivered }
-          : { delivered: true, packets: settings.defaultPackets }
-      };
-    });
-    const wasDelivered = logs[dateStr(day)]?.delivered;
-    showToast(wasDelivered ? "❌ Marked not delivered" : `✅ Milk delivered on ${day} ${MONTHS[month]}`);
+    const existing = logs[key];
+    const newEntry = existing
+      ? { ...existing, delivered: !existing.delivered }
+      : { delivered: true, packets: settings.defaultPackets };
+    setLogs(prev => ({ ...prev, [key]: newEntry }));
+    saveLog(key, newEntry);
+    showToast(newEntry.delivered ? `Delivered on ${day} ${MONTHS[month]}` : `Marked not delivered`);
   };
 
   const openEdit = (day) => {
@@ -41,12 +83,26 @@ export default function Milk() {
   };
 
   const saveEdit = () => {
-    setLogs(prev => ({ ...prev, [editModal.key]: { delivered: editModal.delivered, packets: Number(editModal.packets) || settings.defaultPackets } }));
+    const entry = { delivered: editModal.delivered, packets: Number(editModal.packets) || settings.defaultPackets };
+    setLogs(prev => ({ ...prev, [editModal.key]: entry }));
+    saveLog(editModal.key, entry);
     setEditModal(null);
-    showToast("Updated! ✅");
+    showToast("Updated!");
   };
 
-  // Monthly totals
+  const saveSettings = async () => {
+    try {
+      await fetch(`${API_URL}/milk/settings`, {
+        method: "PUT",
+        headers: getHeaders(),
+        body: JSON.stringify(settings),
+      });
+    } catch {}
+    setSettingsModal(false);
+    showToast("Settings saved!");
+  };
+
+  // Stats
   let deliveredDays = 0, totalPackets = 0;
   for (let d = 1; d <= daysInMonth; d++) {
     const log = logs[dateStr(d)];
@@ -61,78 +117,92 @@ export default function Milk() {
     <div>
       <div className="page-header flex justify-between items-center" style={{ flexWrap:"wrap", gap:"0.75rem" }}>
         <div>
-          <h1 className="page-title">🥛 <span>Milk Delivery</span></h1>
-          <p className="page-subtitle">Tap a date to mark delivery · Right-click to edit packets</p>
+          <h1 className="page-title"><Icon.Milk size={28} style={{ verticalAlign:"middle", marginRight:8, color:"var(--blush-400)" }} /><em style={{ fontStyle:"italic", color:"var(--blush-500)" }}>Milk Delivery</em></h1>
+          <p className="page-subtitle">Tap to mark delivery · Right-click to edit packets</p>
         </div>
-        <button className="btn btn-secondary btn-sm" onClick={() => setSettingsModal(true)}>⚙️ Settings</button>
+        <button className="btn btn-secondary btn-sm" onClick={() => setSettingsModal(true)}>
+          <Icon.Settings size={14} /> Settings
+        </button>
       </div>
 
       {/* Stats */}
       <div className="stats-grid">
         <div className="stat-card sage">
-          <div className="stat-icon">✅</div>
+          <div className="stat-card-icon"><Icon.CheckCircle /></div>
           <div className="stat-label">Delivered</div>
           <div className="stat-value" style={{ fontSize:"1.6rem" }}>{deliveredDays} days</div>
         </div>
-        <div className="stat-card rose">
-          <div className="stat-icon">❌</div>
+        <div className="stat-card pink">
+          <div className="stat-card-icon"><Icon.X /></div>
           <div className="stat-label">Not Delivered</div>
           <div className="stat-value" style={{ fontSize:"1.6rem" }}>{daysInMonth - deliveredDays} days</div>
         </div>
-        <div className="stat-card gold">
-          <div className="stat-icon">🛍️</div>
+        <div className="stat-card lavender">
+          <div className="stat-card-icon"><Icon.Package /></div>
           <div className="stat-label">Total Packets</div>
           <div className="stat-value" style={{ fontSize:"1.6rem" }}>{totalPackets}</div>
         </div>
-        <div className="stat-card terracotta">
-          <div className="stat-icon">💰</div>
+        <div className="stat-card mauve">
+          <div className="stat-card-icon"><Icon.IndianRupee /></div>
           <div className="stat-label">Monthly Cost</div>
           <div className="stat-value" style={{ fontSize:"1.6rem" }}>₹{totalCost}</div>
         </div>
       </div>
 
       <div className="card">
+        {/* Month nav */}
         <div className="flex justify-between items-center" style={{ marginBottom:"1.5rem" }}>
-          <button className="btn btn-ghost btn-sm" onClick={prevMonth}>‹ Prev</button>
+          <button className="btn btn-ghost btn-sm" onClick={prevMonth}>
+            <Icon.ChevronLeft size={16} /> Prev
+          </button>
           <h2 className="font-serif" style={{ fontSize:"1.4rem", fontWeight:600 }}>{MONTHS[month]} {year}</h2>
-          <button className="btn btn-ghost btn-sm" onClick={nextMonth}>Next ›</button>
+          <button className="btn btn-ghost btn-sm" onClick={nextMonth}>
+            Next <Icon.ChevronRight size={16} />
+          </button>
         </div>
 
+        {/* Legend */}
         <div className="flex gap-md" style={{ marginBottom:"1rem", flexWrap:"wrap" }}>
-          <div className="flex items-center gap-sm"><span style={{ width:14,height:14,borderRadius:"50%",background:"rgba(138,171,142,0.4)",display:"inline-block" }} /><span className="text-sm text-muted">Delivered</span></div>
-          <div className="flex items-center gap-sm"><span style={{ width:14,height:14,borderRadius:"50%",background:"rgba(232,145,126,0.3)",display:"inline-block" }} /><span className="text-sm text-muted">Not Delivered</span></div>
+          <div className="flex items-center gap-sm"><span style={{ width:12,height:12,borderRadius:"50%",background:"var(--sage-light)",border:"1px solid var(--sage)",display:"inline-block" }} /><span className="text-sm text-soft">Delivered</span></div>
+          <div className="flex items-center gap-sm"><span style={{ width:12,height:12,borderRadius:"50%",background:"var(--blush-50)",border:"1px solid var(--blush-200)",display:"inline-block" }} /><span className="text-sm text-soft">Not Delivered</span></div>
         </div>
 
-        <div className="cal-grid">
-          {DAYS.map(d => <div key={d} className="cal-day-header">{d}</div>)}
-          {Array(firstDay).fill(null).map((_,i) => <div key={`e${i}`} className="cal-day empty" />)}
-          {Array(daysInMonth).fill(null).map((_,i) => {
-            const day  = i + 1;
-            const key  = dateStr(day);
-            const log  = logs[key];
-            const isToday = year === now.getFullYear() && month === now.getMonth() && day === now.getDate();
-            const cls  = log ? (log.delivered ? "delivered" : "not-delivered") : "";
-            return (
-              <button key={day}
-                className={`cal-day ${cls} ${isToday ? "today" : ""}`}
-                onClick={() => toggleDay(day)}
-                onContextMenu={e => { e.preventDefault(); openEdit(day); }}
-                title={`${day} ${MONTHS[month]} — ${log?.delivered ? `Delivered (${log.packets || settings.defaultPackets} packets)` : "Not delivered"} | Right-click to edit`}
-                style={{ position:"relative" }}>
-                <span>{day}</span>
-                {log?.delivered && log.packets !== settings.defaultPackets && (
-                  <span style={{ position:"absolute",top:2,right:2,fontSize:"0.55rem",background:"#4a7a4e",color:"white",borderRadius:"50%",width:12,height:12,display:"flex",alignItems:"center",justifyContent:"center" }}>
-                    {log.packets}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+        {loading ? (
+          <div style={{ textAlign:"center", padding:"2rem", color:"var(--text-soft)" }}>
+            <div className="login-spinner" style={{ margin:"0 auto", borderTopColor:"var(--blush-400)" }} />
+          </div>
+        ) : (
+          <div className="cal-grid">
+            {DAYS.map(d => <div key={d} className="cal-day-header">{d}</div>)}
+            {Array(firstDay).fill(null).map((_,i) => <div key={`e${i}`} className="cal-day empty" />)}
+            {Array(daysInMonth).fill(null).map((_,i) => {
+              const day = i + 1;
+              const key = dateStr(day);
+              const log = logs[key];
+              const isToday = year === now.getFullYear() && month === now.getMonth() && day === now.getDate();
+              const cls = log ? (log.delivered ? "delivered" : "not-delivered") : "";
+              return (
+                <button key={day}
+                  className={`cal-day ${cls} ${isToday ? "today" : ""}`}
+                  onClick={() => toggleDay(day)}
+                  onContextMenu={e => { e.preventDefault(); openEdit(day); }}
+                  title={`${day} ${MONTHS[month]} — ${log?.delivered ? `Delivered (${log.packets || settings.defaultPackets} packets)` : "Not delivered"}`}
+                  style={{ position:"relative" }}>
+                  <span>{day}</span>
+                  {log?.delivered && log.packets !== settings.defaultPackets && (
+                    <span style={{ position:"absolute",top:1,right:1,fontSize:"0.5rem",background:"var(--sage)",color:"white",borderRadius:"50%",width:11,height:11,display:"flex",alignItems:"center",justifyContent:"center" }}>
+                      {log.packets}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         <div className="divider" />
-        <div className="text-sm text-muted" style={{ textAlign:"center" }}>
-          ₹{settings.pricePerPacket}/packet · Default: {settings.defaultPackets} packets/day
+        <div className="text-sm text-soft" style={{ textAlign:"center" }}>
+          ₹{settings.pricePerPacket}/packet · Default: {settings.defaultPackets} packets/day · Right-click to edit
         </div>
       </div>
 
@@ -141,7 +211,7 @@ export default function Milk() {
         <div className="modal-overlay" onClick={() => setSettingsModal(false)}>
           <div className="modal" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
-              <div className="modal-title">🥛 Milk Settings</div>
+              <div className="modal-title">Milk Settings</div>
               <button className="modal-close" onClick={() => setSettingsModal(false)}>✕</button>
             </div>
             <div className="form-group">
@@ -156,13 +226,13 @@ export default function Milk() {
             </div>
             <div className="flex gap-sm" style={{ justifyContent:"flex-end" }}>
               <button className="btn btn-ghost" onClick={() => setSettingsModal(false)}>Cancel</button>
-              <button className="btn btn-primary" onClick={() => { setSettingsModal(false); showToast("Settings saved! ✅"); }}>Save</button>
+              <button className="btn btn-primary" onClick={saveSettings}>Save</button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Edit Packets Modal */}
+      {/* Edit Modal */}
       {editModal && (
         <div className="modal-overlay" onClick={() => setEditModal(null)}>
           <div className="modal" onClick={e => e.stopPropagation()}>
@@ -173,8 +243,8 @@ export default function Milk() {
             <div className="form-group">
               <label className="form-label">Delivered?</label>
               <div className="flex gap-sm">
-                <button className={`chip ${editModal.delivered ? "selected" : ""}`} onClick={() => setEditModal(p => ({ ...p, delivered: true }))}>✅ Yes</button>
-                <button className={`chip ${!editModal.delivered ? "selected" : ""}`} onClick={() => setEditModal(p => ({ ...p, delivered: false }))}>❌ No</button>
+                <button className={`chip ${editModal.delivered ? "selected" : ""}`} onClick={() => setEditModal(p => ({ ...p, delivered: true }))}>Yes</button>
+                <button className={`chip ${!editModal.delivered ? "selected" : ""}`} onClick={() => setEditModal(p => ({ ...p, delivered: false }))}>No</button>
               </div>
             </div>
             {editModal.delivered && (
@@ -192,7 +262,7 @@ export default function Milk() {
         </div>
       )}
 
-      {toast && <div className="toast-container"><div className="toast success">{toast}</div></div>}
+      {toast && <div className="toast-container"><div className="toast success"><Icon.CheckCircle size={16} /> {toast}</div></div>}
     </div>
   );
 }
