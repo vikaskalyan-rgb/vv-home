@@ -49,6 +49,7 @@ export default function Garden() {
   const [logs, setLogs]     = useState({});
   const [loading, setLoading] = useState(true);
   const [toast, setToast]   = useState(null);
+  const [editModal, setEditModal] = useState(null); // date key
 
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 3000); };
 
@@ -347,6 +348,41 @@ export default function Garden() {
             <div className="flex items-center gap-sm">
               <Icon.Heart size={16} style={{ color:"var(--blush-400)", flexShrink:0 }} />
               <span className="text-sm">A well-watered garden = a happy home 🏡</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+
+      {/* Edit / Unmark Modal */}
+      {editModal && (
+        <div className="modal-overlay" onClick={() => setEditModal(null)}>
+          <div className="modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <div className="modal-title">
+                <LeafIcon size={16} style={{ marginRight:6, color:"var(--sage-deep)" }} />
+                {(() => { try { return new Date(editModal).toLocaleDateString("en-IN", { day:"numeric", month:"long" }); } catch { return editModal; } })()}
+              </div>
+              <button className="modal-close" onClick={() => setEditModal(null)}>✕</button>
+            </div>
+            <div className="form-group">
+              <label className="form-label">Watering slots</label>
+              <div className="flex gap-sm">
+                <button className={`chip ${logs[editModal]?.morning ? "selected" : ""}`}
+                  onClick={() => { toggle(parseInt(editModal.split("-")[2]), "morning"); }}>
+                  <SunIcon size={13} /> Morning
+                </button>
+                <button className={`chip ${logs[editModal]?.evening ? "selected" : ""}`}
+                  onClick={() => { toggle(parseInt(editModal.split("-")[2]), "evening"); }}>
+                  <MoonIcon size={13} /> Evening
+                </button>
+              </div>
+            </div>
+            <div className="flex gap-sm" style={{ justifyContent:"space-between", marginTop:"0.5rem" }}>
+              <button className="btn btn-danger btn-sm" onClick={() => unmarkDay(editModal)}>
+                <Icon.X size={14} /> Unmark Day
+              </button>
+              <button className="btn btn-ghost" onClick={() => setEditModal(null)}>Done</button>
             </div>
           </div>
         </div>

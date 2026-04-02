@@ -276,9 +276,19 @@ export default function Milk() {
                 <div className="text-sm text-soft mt-sm">Default is {settings.defaultPackets} packets</div>
               </div>
             )}
-            <div className="flex gap-sm" style={{ justifyContent:"flex-end" }}>
-              <button className="btn btn-ghost" onClick={() => setEditModal(null)}>Cancel</button>
-              <button className="btn btn-primary" onClick={saveEdit}>Save</button>
+            <div className="flex gap-sm" style={{ justifyContent:"space-between" }}>
+              <button className="btn btn-danger btn-sm" onClick={() => {
+                setLogs(prev => { const n = {...prev}; delete n[editModal.key]; return n; });
+                fetch(`${API_URL}/milk`, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ date: editModal.key, delivered: false, packets: settings.defaultPackets }) }).catch(()=>{});
+                setEditModal(null);
+                showToast("Unmarked");
+              }}>
+                <Icon.X size={14} /> Unmark
+              </button>
+              <div className="flex gap-sm">
+                <button className="btn btn-ghost" onClick={() => setEditModal(null)}>Cancel</button>
+                <button className="btn btn-primary" onClick={saveEdit}>Save</button>
+              </div>
             </div>
           </div>
         </div>
