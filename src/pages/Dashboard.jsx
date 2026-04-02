@@ -56,7 +56,7 @@ export default function Dashboard() {
   return (
     <div>
       <div className="page-header">
-        <h1 className="page-title">Good {greeting()}, <em style={{ color:"var(--blush-500)" }}>Vikas & Varsha</em></h1>
+        <h1 className="page-title">Good {greeting()}, <em style={{ color:"var(--blush-500)" }}>Varsha & Vikas</em></h1>
         <p className="page-subtitle">{monthName} {new Date().getFullYear()} · Here's how you're doing</p>
       </div>
 
