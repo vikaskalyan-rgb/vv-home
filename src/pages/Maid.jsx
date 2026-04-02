@@ -16,15 +16,15 @@ export default function Maid() {
   const now = new Date();
   const [year, setYear]           = useState(now.getFullYear());
   const [month, setMonth]         = useState(now.getMonth());
-  const [logs, setLogs]           = useState({});  // { "2026-04-03": true/false }
+  const [logs, setLogs]           = useState({});
   const [settings, setSettings]   = useState({ dailyWage: 150, offDays: [0] });
   const [settingsModal, setSettingsModal] = useState(false);
+  const [editModal, setEditModal] = useState(null); // { day, key, present }
   const [loading, setLoading]     = useState(true);
   const [toast, setToast]         = useState(null);
 
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 3000); };
 
-  // Load settings once
   useEffect(() => {
     fetch(`${API_URL}/maid/settings`, { headers: getHeaders() })
       .then(r => r.ok ? r.json() : null)
@@ -39,7 +39,6 @@ export default function Maid() {
       .catch(() => {});
   }, []);
 
-  // Load logs when month/year changes
   useEffect(() => {
     setLoading(true);
     fetch(`${API_URL}/maid?month=${month + 1}&year=${year}`, { headers: getHeaders() })
@@ -72,38 +71,47 @@ export default function Maid() {
     } catch {}
   };
 
-  const toggleDay = (day) => {
+  // First tap on unmarked → mark present
+  // Tap on already marked → open edit modal to change present/absent
+  const handleDayTap = (day) => {
     const key = dateStr(day);
-    const newVal = !logs[key];
-    setLogs(prev => ({ ...prev, [key]: newVal }));
-    saveLog(key, newVal);
-    showToast(newVal ? "Maid came today!" : "Marked absent");
+    const current = logs[key];
+    if (current === undefined) {
+      // First tap — mark present
+      setLogs(prev => ({ ...prev, [key]: true }));
+      saveLog(key, true);
+      showToast("Maid came today!");
+    } else {
+      // Already marked — open edit modal
+      setEditModal({ day, key, present: current });
+    }
+  };
+
+  const saveEdit = () => {
+    setLogs(prev => ({ ...prev, [editModal.key]: editModal.present }));
+    saveLog(editModal.key, editModal.present);
+    setEditModal(null);
+    showToast("Updated!");
   };
 
   const saveSettings = async () => {
-    const payload = {
-      dailyWage: settings.dailyWage,
-      offDays: settings.offDays.join(","),
-    };
+    const payload = { dailyWage: settings.dailyWage, offDays: settings.offDays.join(",") };
     try {
       await fetch(`${API_URL}/maid/settings`, {
-        method: "PUT",
-        headers: getHeaders(),
-        body: JSON.stringify(payload),
+        method: "PUT", headers: getHeaders(), body: JSON.stringify(payload),
       });
     } catch {}
     setSettingsModal(false);
     showToast("Settings saved!");
   };
 
-  // Stats
   const offDaySet = new Set(Array.isArray(settings.offDays) ? settings.offDays : [0]);
   let present = 0, absent = 0, expected = 0;
   for (let d = 1; d <= daysInMonth; d++) {
     const dow = new Date(dateStr(d)).getDay();
     if (!offDaySet.has(dow)) expected++;
     const val = logs[dateStr(d)];
-    if (val === true)  present++;
+    if (val === true) present++;
     else if (val === false) absent++;
   }
   const totalSalary = present * Number(settings.dailyWage || 0);
@@ -115,15 +123,17 @@ export default function Maid() {
     <div>
       <div className="page-header flex justify-between items-center" style={{ flexWrap:"wrap", gap:"0.75rem" }}>
         <div>
-          <h1 className="page-title"><Icon.Broom size={28} style={{ verticalAlign:"middle", marginRight:8, color:"var(--blush-400)" }} /><em style={{ fontStyle:"italic", color:"var(--blush-500)" }}>Maid Attendance</em></h1>
-          <p className="page-subtitle">Track daily attendance & monthly salary</p>
+          <h1 className="page-title">
+            <Icon.Broom size={28} style={{ verticalAlign:"middle", marginRight:8, color:"var(--blush-400)" }} />
+            <em style={{ fontStyle:"italic", color:"var(--blush-500)" }}>Maid Attendance</em>
+          </h1>
+          <p className="page-subtitle">Tap to mark · Tap again to edit</p>
         </div>
         <button className="btn btn-secondary btn-sm" onClick={() => setSettingsModal(true)}>
           <Icon.Settings size={14} /> Settings
         </button>
       </div>
 
-      {/* Stats */}
       <div className="stats-grid">
         <div className="stat-card sage">
           <div className="stat-card-icon"><Icon.CheckCircle /></div>
@@ -148,7 +158,6 @@ export default function Maid() {
       </div>
 
       <div className="card">
-        {/* Month nav */}
         <div className="flex justify-between items-center" style={{ marginBottom:"1.5rem" }}>
           <button className="btn btn-ghost btn-sm" onClick={prevMonth}>
             <Icon.ChevronLeft size={16} /> Prev
@@ -159,7 +168,6 @@ export default function Maid() {
           </button>
         </div>
 
-        {/* Legend */}
         <div className="flex gap-md" style={{ marginBottom:"1rem", flexWrap:"wrap" }}>
           <div className="flex items-center gap-sm"><span style={{ width:12,height:12,borderRadius:"50%",background:"rgba(212,165,181,0.4)",border:"1px solid var(--mauve)",display:"inline-block" }} /><span className="text-sm text-soft">Present</span></div>
           <div className="flex items-center gap-sm"><span style={{ width:12,height:12,borderRadius:"50%",background:"var(--blush-50)",border:"1px solid var(--blush-200)",display:"inline-block" }} /><span className="text-sm text-soft">Absent</span></div>
@@ -188,10 +196,14 @@ export default function Maid() {
               return (
                 <button key={day}
                   className={`cal-day ${cls} ${isToday ? "today" : ""}`}
-                  onClick={() => !isOff && toggleDay(day)}
-                  style={{ cursor: isOff ? "default" : "pointer" }}
-                  title={isOff ? "Day off" : val === true ? "Present" : val === false ? "Absent" : "Not marked"}>
+                  onClick={() => !isOff && handleDayTap(day)}
+                  style={{ cursor: isOff ? "default" : "pointer", position:"relative", userSelect:"none" }}
+                  title={isOff ? "Day off" : val === true ? "Present — tap to edit" : val === false ? "Absent — tap to edit" : "Tap to mark"}>
                   {day}
+                  {/* Pencil hint on marked days */}
+                  {val !== undefined && !isOff && (
+                    <span style={{ position:"absolute", top:1, right:1, fontSize:"0.45rem", opacity:0.6 }}>✏️</span>
+                  )}
                 </button>
               );
             })}
@@ -200,9 +212,45 @@ export default function Maid() {
 
         <div className="divider" />
         <div className="text-sm text-soft" style={{ textAlign:"center" }}>
-          ₹{settings.dailyWage}/day · {present} days × ₹{settings.dailyWage} = <strong>₹{totalSalary}</strong>
+          ₹{settings.dailyWage}/day · {present} × ₹{settings.dailyWage} = <strong>₹{totalSalary}</strong>
         </div>
       </div>
+
+      {/* Edit Modal */}
+      {editModal && (
+        <div className="modal-overlay" onClick={() => setEditModal(null)}>
+          <div className="modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <div className="modal-title">
+                <Icon.Edit size={16} style={{ marginRight:6, color:"var(--blush-400)" }} />
+                Edit — {editModal.day} {MONTHS[month]}
+              </div>
+              <button className="modal-close" onClick={() => setEditModal(null)}>✕</button>
+            </div>
+            <div className="form-group">
+              <label className="form-label">Did maid come?</label>
+              <div className="flex gap-sm">
+                <button
+                  className={`chip ${editModal.present === true ? "selected" : ""}`}
+                  onClick={() => setEditModal(p => ({ ...p, present: true }))}
+                  style={{ flex:1, justifyContent:"center" }}>
+                  <Icon.CheckCircle size={14} /> Present
+                </button>
+                <button
+                  className={`chip ${editModal.present === false ? "selected" : ""}`}
+                  onClick={() => setEditModal(p => ({ ...p, present: false }))}
+                  style={{ flex:1, justifyContent:"center" }}>
+                  <Icon.X size={14} /> Absent
+                </button>
+              </div>
+            </div>
+            <div className="flex gap-sm" style={{ justifyContent:"flex-end" }}>
+              <button className="btn btn-ghost" onClick={() => setEditModal(null)}>Cancel</button>
+              <button className="btn btn-primary" onClick={saveEdit}>Save</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Settings Modal */}
       {settingsModal && (

@@ -17,13 +17,13 @@ function getHeaders() {
 
 export default function Periods() {
   const now = new Date();
-  const [year, setYear]   = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth());
-  const [logs, setLogs]   = useState([]);
+  const [year, setYear]       = useState(now.getFullYear());
+  const [month, setMonth]     = useState(now.getMonth());
+  const [logs, setLogs]       = useState([]);
   const [loading, setLoading] = useState(true);
-  const [modal, setModal] = useState(null);
-  const [form, setForm]   = useState({ flow:"Medium", symptoms:[], mood:"", notes:"" });
-  const [toast, setToast] = useState(null);
+  const [modal, setModal]     = useState(null); // date string
+  const [form, setForm]       = useState({ flow:"Medium", symptoms:[], mood:"", notes:"" });
+  const [toast, setToast]     = useState(null);
 
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 3000); };
 
@@ -32,7 +32,6 @@ export default function Periods() {
       .then(r => r.ok ? r.json() : [])
       .then(data => {
         if (Array.isArray(data)) {
-          // Normalize — backend returns flat logs with single date
           const normalized = data.map(l => ({
             ...l,
             date: l.date?.split("T")[0] || l.date,
@@ -48,12 +47,12 @@ export default function Periods() {
   }, []);
 
   const safeLogs = Array.isArray(logs) ? logs : [];
-
   const periodDatesSet = new Set(safeLogs.map(l => l.date));
 
   const getDaysInMonth = () => new Date(year, month + 1, 0).getDate();
   const getFirstDay    = () => new Date(year, month, 1).getDay();
 
+  // Tap on any date → open log modal (pre-filled if exists)
   const openDay = (day) => {
     const dateStr = `${year}-${String(month+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
     setModal(dateStr);
@@ -65,41 +64,29 @@ export default function Periods() {
   };
 
   const saveLog = async () => {
-    const payload = {
-      date: modal,
-      flow: form.flow,
-      mood: form.mood,
-      notes: form.notes,
-      symptoms: form.symptoms,
-    };
+    const payload = { date: modal, flow: form.flow, mood: form.mood, notes: form.notes, symptoms: form.symptoms };
     try {
       const existing = safeLogs.find(l => l.date === modal);
-      let saved;
       if (existing) {
         const res = await fetch(`${API_URL}/periods/${existing.id}`, {
-          method: "PUT",
-          headers: getHeaders(),
-          body: JSON.stringify(payload),
+          method: "PUT", headers: getHeaders(), body: JSON.stringify(payload),
         });
-        saved = res.ok ? await res.json() : null;
+        const saved = res.ok ? await res.json() : null;
         setLogs(prev => prev.map(l => l.date === modal
-          ? { ...l, ...payload, symptoms: form.symptoms }
+          ? { ...l, ...payload, symptoms: form.symptoms, date: modal }
           : l
         ));
       } else {
         const res = await fetch(`${API_URL}/periods`, {
-          method: "POST",
-          headers: getHeaders(),
-          body: JSON.stringify(payload),
+          method: "POST", headers: getHeaders(), body: JSON.stringify(payload),
         });
-        saved = res.ok ? await res.json() : null;
+        const saved = res.ok ? await res.json() : null;
         const newLog = saved
           ? { ...saved, date: saved.date?.split("T")[0] || modal, symptoms: form.symptoms }
           : { ...payload, id: Date.now() };
         setLogs(prev => [...prev, newLog]);
       }
     } catch {
-      // optimistic update
       const existing = safeLogs.find(l => l.date === modal);
       if (existing) {
         setLogs(prev => prev.map(l => l.date === modal ? { ...l, ...payload } : l));
@@ -118,7 +105,6 @@ export default function Periods() {
     setLogs(prev => prev.filter(l => l.date !== log.date));
   };
 
-  // Stats
   const avgCycle = safeLogs.length > 1
     ? (() => {
         const sorted = [...safeLogs].sort((a,b) => new Date(a.date) - new Date(b.date));
@@ -152,10 +138,9 @@ export default function Periods() {
           <Icon.Flower size={28} style={{ verticalAlign:"middle", marginRight:8, color:"var(--blush-400)" }} />
           <em style={{ fontStyle:"italic", color:"var(--blush-500)" }}>Varsha's Health</em>
         </h1>
-        <p className="page-subtitle">Period tracking & cycle insights — a private space 💕</p>
+        <p className="page-subtitle">Tap any date to log · Tap a logged date to edit 💕</p>
       </div>
 
-      {/* Stats */}
       <div className="stats-grid">
         <div className="stat-card pink">
           <div className="stat-card-icon"><Icon.Clock /></div>
@@ -178,7 +163,6 @@ export default function Periods() {
         </div>
       </div>
 
-      {/* Calendar */}
       <div className="card">
         <div className="flex justify-between items-center" style={{ marginBottom:"1.5rem" }}>
           <button className="btn btn-ghost btn-sm" onClick={prevMonth}>
@@ -193,12 +177,13 @@ export default function Periods() {
         <div className="flex gap-md" style={{ marginBottom:"1rem", flexWrap:"wrap" }}>
           <div className="flex items-center gap-sm">
             <span style={{ width:12,height:12,borderRadius:"50%",background:"var(--blush-200)",display:"inline-block" }} />
-            <span className="text-sm text-soft">Period day (tap to log)</span>
+            <span className="text-sm text-soft">Period day</span>
           </div>
           <div className="flex items-center gap-sm">
             <span style={{ width:12,height:12,borderRadius:"50%",background:"rgba(212,168,83,0.3)",display:"inline-block" }} />
             <span className="text-sm text-soft">Fertile window (est.)</span>
           </div>
+          <div className="text-sm text-soft">Tap any date to log · Tap logged date to edit</div>
         </div>
 
         {loading ? (
@@ -219,16 +204,19 @@ export default function Periods() {
                   const start = new Date(l.date);
                   const fs = new Date(start); fs.setDate(start.getDate() + 10);
                   const fe = new Date(start); fe.setDate(start.getDate() + 16);
-                  const curr = new Date(dateStr);
-                  return curr >= fs && curr <= fe;
+                  return new Date(dateStr) >= fs && new Date(dateStr) <= fe;
                 } catch { return false; }
               });
               return (
                 <button key={day}
                   className={`cal-day ${isPeriod ? "period" : isFertile ? "maid-present" : ""} ${isToday ? "today" : ""}`}
                   onClick={() => openDay(day)}
-                  title={isPeriod ? "Period day — tap to edit" : "Tap to log"}>
+                  style={{ position:"relative", userSelect:"none" }}
+                  title={isPeriod ? "Logged — tap to edit" : "Tap to log"}>
                   {day}
+                  {isPeriod && (
+                    <span style={{ position:"absolute", top:1, right:1, fontSize:"0.45rem", opacity:0.7 }}>✏️</span>
+                  )}
                 </button>
               );
             })}
@@ -241,40 +229,39 @@ export default function Periods() {
         <div className="card mt-lg">
           <div className="card-title"><Icon.Calendar /> Log History</div>
           <div style={{ display:"flex", flexDirection:"column", gap:"0.75rem" }}>
-            {[...safeLogs]
-              .sort((a,b) => new Date(b.date) - new Date(a.date))
-              .slice(0, 8)
-              .map((log, i) => (
-                <div key={i} className="flex justify-between items-center"
-                  style={{ padding:"0.75rem", background:"rgba(236,89,148,0.04)", borderRadius:12 }}>
-                  <div>
-                    <div className="text-sm fw-600">
-                      {(() => { try { return new Date(log.date).toLocaleDateString("en-IN", { day:"numeric", month:"short", year:"numeric" }); } catch { return log.date; } })()}
-                    </div>
-                    {Array.isArray(log.symptoms) && log.symptoms.length > 0 && (
-                      <div className="text-sm text-soft">{log.symptoms.join(", ")}</div>
-                    )}
+            {[...safeLogs].sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0, 8).map((log, i) => (
+              <div key={i} className="flex justify-between items-center"
+                style={{ padding:"0.75rem", background:"rgba(236,89,148,0.04)", borderRadius:12, cursor:"pointer" }}
+                onClick={() => openDay(parseInt(log.date?.split("-")[2]))}>
+                <div>
+                  <div className="text-sm fw-600">
+                    {(() => { try { return new Date(log.date).toLocaleDateString("en-IN", { day:"numeric", month:"short", year:"numeric" }); } catch { return log.date; } })()}
                   </div>
-                  <div className="flex items-center gap-sm">
-                    {log.flow && <span className="badge badge-pink">{log.flow}</span>}
-                    {log.mood && <span style={{ fontSize:"1.1rem" }}>{log.mood.split(" ")[0]}</span>}
-                    <button className="btn btn-icon btn-danger btn-sm" onClick={() => removeLog(log)}>
-                      <Icon.Trash size={13} />
-                    </button>
-                  </div>
+                  {Array.isArray(log.symptoms) && log.symptoms.length > 0 && (
+                    <div className="text-sm text-soft">{log.symptoms.join(", ")}</div>
+                  )}
                 </div>
-              ))}
+                <div className="flex items-center gap-sm">
+                  {log.flow && <span className="badge badge-pink">{log.flow}</span>}
+                  {log.mood && <span style={{ fontSize:"1.1rem" }}>{log.mood.split(" ")[0]}</span>}
+                  <button className="btn btn-icon btn-danger btn-sm" onClick={e => { e.stopPropagation(); removeLog(log); }}>
+                    <Icon.Trash size={13} />
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}
 
-      {/* Log Modal */}
+      {/* Log/Edit Modal */}
       {modal && (
         <div className="modal-overlay" onClick={() => setModal(null)}>
           <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth:520 }}>
             <div className="modal-header">
               <div className="modal-title">
                 <Icon.Flower size={18} style={{ color:"var(--blush-400)", marginRight:6 }} />
+                {periodDatesSet.has(modal) ? "Edit — " : "Log — "}
                 {(() => { try { return new Date(modal).toLocaleDateString("en-IN", { day:"numeric", month:"long" }); } catch { return modal; } })()}
               </div>
               <button className="modal-close" onClick={() => setModal(null)}>✕</button>
@@ -289,7 +276,6 @@ export default function Periods() {
                 ))}
               </div>
             </div>
-
             <div className="form-group">
               <label className="form-label">Symptoms</label>
               <div className="chip-group">
@@ -307,7 +293,6 @@ export default function Periods() {
                 ))}
               </div>
             </div>
-
             <div className="form-group">
               <label className="form-label">Mood</label>
               <div className="chip-group">
@@ -317,14 +302,12 @@ export default function Periods() {
                 ))}
               </div>
             </div>
-
             <div className="form-group">
               <label className="form-label">Notes</label>
               <textarea className="form-textarea" value={form.notes}
                 onChange={e => setForm(p => ({ ...p, notes: e.target.value }))}
                 placeholder="Any other notes..." />
             </div>
-
             <div className="flex gap-sm" style={{ justifyContent:"flex-end" }}>
               <button className="btn btn-ghost" onClick={() => setModal(null)}>Cancel</button>
               <button className="btn btn-primary" onClick={saveLog}>

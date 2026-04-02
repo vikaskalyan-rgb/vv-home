@@ -25,7 +25,6 @@ export default function Milk() {
 
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 3000); };
 
-  // Load settings once
   useEffect(() => {
     fetch(`${API_URL}/milk/settings`, { headers: getHeaders() })
       .then(r => r.ok ? r.json() : null)
@@ -33,7 +32,6 @@ export default function Milk() {
       .catch(() => {});
   }, []);
 
-  // Load logs when month/year changes
   useEffect(() => {
     setLoading(true);
     fetch(`${API_URL}/milk?month=${month + 1}&year=${year}`, { headers: getHeaders() })
@@ -66,20 +64,21 @@ export default function Milk() {
     } catch {}
   };
 
-  const toggleDay = (day) => {
+  // Single tap — if not yet marked, mark as delivered
+  // If already marked, open edit modal
+  const handleDayTap = (day) => {
     const key = dateStr(day);
     const existing = logs[key];
-    const newEntry = existing
-      ? { ...existing, delivered: !existing.delivered }
-      : { delivered: true, packets: settings.defaultPackets };
-    setLogs(prev => ({ ...prev, [key]: newEntry }));
-    saveLog(key, newEntry);
-    showToast(newEntry.delivered ? `Delivered on ${day} ${MONTHS[month]}` : `Marked not delivered`);
-  };
-
-  const openEdit = (day) => {
-    const key = dateStr(day);
-    setEditModal({ day, key, ...(logs[key] || { delivered: true, packets: settings.defaultPackets }) });
+    if (existing) {
+      // Already has an entry — open edit modal
+      setEditModal({ day, key, delivered: existing.delivered, packets: existing.packets || settings.defaultPackets });
+    } else {
+      // First tap — mark as delivered
+      const newEntry = { delivered: true, packets: settings.defaultPackets };
+      setLogs(prev => ({ ...prev, [key]: newEntry }));
+      saveLog(key, newEntry);
+      showToast(`Milk delivered on ${day} ${MONTHS[month]}`);
+    }
   };
 
   const saveEdit = () => {
@@ -102,7 +101,6 @@ export default function Milk() {
     showToast("Settings saved!");
   };
 
-  // Stats
   let deliveredDays = 0, totalPackets = 0;
   for (let d = 1; d <= daysInMonth; d++) {
     const log = logs[dateStr(d)];
@@ -117,15 +115,17 @@ export default function Milk() {
     <div>
       <div className="page-header flex justify-between items-center" style={{ flexWrap:"wrap", gap:"0.75rem" }}>
         <div>
-          <h1 className="page-title"><Icon.Milk size={28} style={{ verticalAlign:"middle", marginRight:8, color:"var(--blush-400)" }} /><em style={{ fontStyle:"italic", color:"var(--blush-500)" }}>Milk Delivery</em></h1>
-          <p className="page-subtitle">Tap to mark delivery · Right-click to edit packets</p>
+          <h1 className="page-title">
+            <Icon.Milk size={28} style={{ verticalAlign:"middle", marginRight:8, color:"var(--blush-400)" }} />
+            <em style={{ fontStyle:"italic", color:"var(--blush-500)" }}>Milk Delivery</em>
+          </h1>
+          <p className="page-subtitle">Tap a date to mark · Tap again to edit</p>
         </div>
         <button className="btn btn-secondary btn-sm" onClick={() => setSettingsModal(true)}>
           <Icon.Settings size={14} /> Settings
         </button>
       </div>
 
-      {/* Stats */}
       <div className="stats-grid">
         <div className="stat-card sage">
           <div className="stat-card-icon"><Icon.CheckCircle /></div>
@@ -150,7 +150,6 @@ export default function Milk() {
       </div>
 
       <div className="card">
-        {/* Month nav */}
         <div className="flex justify-between items-center" style={{ marginBottom:"1.5rem" }}>
           <button className="btn btn-ghost btn-sm" onClick={prevMonth}>
             <Icon.ChevronLeft size={16} /> Prev
@@ -161,14 +160,14 @@ export default function Milk() {
           </button>
         </div>
 
-        {/* Legend */}
         <div className="flex gap-md" style={{ marginBottom:"1rem", flexWrap:"wrap" }}>
           <div className="flex items-center gap-sm"><span style={{ width:12,height:12,borderRadius:"50%",background:"var(--sage-light)",border:"1px solid var(--sage)",display:"inline-block" }} /><span className="text-sm text-soft">Delivered</span></div>
           <div className="flex items-center gap-sm"><span style={{ width:12,height:12,borderRadius:"50%",background:"var(--blush-50)",border:"1px solid var(--blush-200)",display:"inline-block" }} /><span className="text-sm text-soft">Not Delivered</span></div>
+          <div className="flex items-center gap-sm"><span style={{ width:12,height:12,borderRadius:"50%",background:"var(--warm-100)",border:"1px solid var(--warm-200)",display:"inline-block" }} /><span className="text-sm text-soft">Tap to mark · Tap again to edit</span></div>
         </div>
 
         {loading ? (
-          <div style={{ textAlign:"center", padding:"2rem", color:"var(--text-soft)" }}>
+          <div style={{ textAlign:"center", padding:"2rem" }}>
             <div className="login-spinner" style={{ margin:"0 auto", borderTopColor:"var(--blush-400)" }} />
           </div>
         ) : (
@@ -184,13 +183,25 @@ export default function Milk() {
               return (
                 <button key={day}
                   className={`cal-day ${cls} ${isToday ? "today" : ""}`}
-                  onClick={() => toggleDay(day)}
-                  onContextMenu={e => { e.preventDefault(); openEdit(day); }}
-                  title={`${day} ${MONTHS[month]} — ${log?.delivered ? `Delivered (${log.packets || settings.defaultPackets} packets)` : "Not delivered"}`}
-                  style={{ position:"relative" }}>
+                  onClick={() => handleDayTap(day)}
+                  style={{ position:"relative", userSelect:"none" }}>
                   <span>{day}</span>
+                  {/* Show pencil icon on marked days to hint edit is available */}
+                  {log && (
+                    <span style={{
+                      position:"absolute", top:1, right:1,
+                      fontSize:"0.45rem", opacity:0.6,
+                      lineHeight:1
+                    }}>✏️</span>
+                  )}
+                  {/* Show packet count badge if non-default */}
                   {log?.delivered && log.packets !== settings.defaultPackets && (
-                    <span style={{ position:"absolute",top:1,right:1,fontSize:"0.5rem",background:"var(--sage)",color:"white",borderRadius:"50%",width:11,height:11,display:"flex",alignItems:"center",justifyContent:"center" }}>
+                    <span style={{
+                      position:"absolute", bottom:1, right:1,
+                      fontSize:"0.5rem", background:"var(--sage)", color:"white",
+                      borderRadius:"50%", width:11, height:11,
+                      display:"flex", alignItems:"center", justifyContent:"center"
+                    }}>
                       {log.packets}
                     </span>
                   )}
@@ -202,7 +213,7 @@ export default function Milk() {
 
         <div className="divider" />
         <div className="text-sm text-soft" style={{ textAlign:"center" }}>
-          ₹{settings.pricePerPacket}/packet · Default: {settings.defaultPackets} packets/day · Right-click to edit
+          ₹{settings.pricePerPacket}/packet · Default: {settings.defaultPackets} packets/day
         </div>
       </div>
 
@@ -232,26 +243,43 @@ export default function Milk() {
         </div>
       )}
 
-      {/* Edit Modal */}
+      {/* Edit Modal — opens on second tap */}
       {editModal && (
         <div className="modal-overlay" onClick={() => setEditModal(null)}>
           <div className="modal" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
-              <div className="modal-title">Edit — {editModal.day} {MONTHS[month]}</div>
+              <div className="modal-title">
+                <Icon.Edit size={16} style={{ marginRight:6, color:"var(--blush-400)" }} />
+                Edit — {editModal.day} {MONTHS[month]}
+              </div>
               <button className="modal-close" onClick={() => setEditModal(null)}>✕</button>
             </div>
             <div className="form-group">
               <label className="form-label">Delivered?</label>
               <div className="flex gap-sm">
-                <button className={`chip ${editModal.delivered ? "selected" : ""}`} onClick={() => setEditModal(p => ({ ...p, delivered: true }))}>Yes</button>
-                <button className={`chip ${!editModal.delivered ? "selected" : ""}`} onClick={() => setEditModal(p => ({ ...p, delivered: false }))}>No</button>
+                <button className={`chip ${editModal.delivered ? "selected" : ""}`}
+                  onClick={() => setEditModal(p => ({ ...p, delivered: true }))}>
+                  <Icon.CheckCircle size={13} /> Yes
+                </button>
+                <button className={`chip ${!editModal.delivered ? "selected" : ""}`}
+                  onClick={() => setEditModal(p => ({ ...p, delivered: false }))}>
+                  <Icon.X size={13} /> No
+                </button>
               </div>
             </div>
             {editModal.delivered && (
               <div className="form-group">
                 <label className="form-label">Number of Packets</label>
-                <input type="number" className="form-input" min="1" max="10" value={editModal.packets}
-                  onChange={e => setEditModal(p => ({ ...p, packets: parseInt(e.target.value) || 2 }))} />
+                <div className="flex gap-sm items-center">
+                  <button className="btn btn-ghost btn-sm" style={{ fontSize:"1.2rem", padding:"0.3rem 0.8rem" }}
+                    onClick={() => setEditModal(p => ({ ...p, packets: Math.max(1, (p.packets||2) - 1) }))}>−</button>
+                  <span style={{ fontSize:"1.4rem", fontFamily:"'Bodoni Moda',serif", minWidth:32, textAlign:"center", fontWeight:600 }}>
+                    {editModal.packets}
+                  </span>
+                  <button className="btn btn-ghost btn-sm" style={{ fontSize:"1.2rem", padding:"0.3rem 0.8rem" }}
+                    onClick={() => setEditModal(p => ({ ...p, packets: Math.min(10, (p.packets||2) + 1) }))}>+</button>
+                </div>
+                <div className="text-sm text-soft mt-sm">Default is {settings.defaultPackets} packets</div>
               </div>
             )}
             <div className="flex gap-sm" style={{ justifyContent:"flex-end" }}>
