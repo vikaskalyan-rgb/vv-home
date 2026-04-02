@@ -1,0 +1,198 @@
+import { useState } from "react";
+
+const DAYS   = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+export default function Milk() {
+  const now = new Date();
+  const [year, setYear]         = useState(now.getFullYear());
+  const [month, setMonth]       = useState(now.getMonth());
+  const [logs, setLogs]         = useState({});  // { "2025-04-03": { delivered: true, packets: 2 } }
+  const [settings, setSettings] = useState({ defaultPackets: 2, pricePerPacket: 24 });
+  const [settingsModal, setSettingsModal] = useState(false);
+  const [editModal, setEditModal]         = useState(null);
+  const [toast, setToast]       = useState(null);
+
+  const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 3000); };
+
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const firstDay    = new Date(year, month, 1).getDay();
+
+  const dateStr = (day) => `${year}-${String(month+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
+
+  const toggleDay = (day) => {
+    const key = dateStr(day);
+    setLogs(prev => {
+      const existing = prev[key];
+      return {
+        ...prev,
+        [key]: existing
+          ? { ...existing, delivered: !existing.delivered }
+          : { delivered: true, packets: settings.defaultPackets }
+      };
+    });
+    const wasDelivered = logs[dateStr(day)]?.delivered;
+    showToast(wasDelivered ? "❌ Marked not delivered" : `✅ Milk delivered on ${day} ${MONTHS[month]}`);
+  };
+
+  const openEdit = (day) => {
+    const key = dateStr(day);
+    setEditModal({ day, key, ...(logs[key] || { delivered: true, packets: settings.defaultPackets }) });
+  };
+
+  const saveEdit = () => {
+    setLogs(prev => ({ ...prev, [editModal.key]: { delivered: editModal.delivered, packets: Number(editModal.packets) || settings.defaultPackets } }));
+    setEditModal(null);
+    showToast("Updated! ✅");
+  };
+
+  // Monthly totals
+  let deliveredDays = 0, totalPackets = 0;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const log = logs[dateStr(d)];
+    if (log?.delivered) { deliveredDays++; totalPackets += log.packets || settings.defaultPackets; }
+  }
+  const totalCost = totalPackets * Number(settings.pricePerPacket || 0);
+
+  const prevMonth = () => { if (month === 0) { setMonth(11); setYear(y => y-1); } else setMonth(m => m-1); };
+  const nextMonth = () => { if (month === 11) { setMonth(0); setYear(y => y+1); } else setMonth(m => m+1); };
+
+  return (
+    <div>
+      <div className="page-header flex justify-between items-center" style={{ flexWrap:"wrap", gap:"0.75rem" }}>
+        <div>
+          <h1 className="page-title">🥛 <span>Milk Delivery</span></h1>
+          <p className="page-subtitle">Tap a date to mark delivery · Right-click to edit packets</p>
+        </div>
+        <button className="btn btn-secondary btn-sm" onClick={() => setSettingsModal(true)}>⚙️ Settings</button>
+      </div>
+
+      {/* Stats */}
+      <div className="stats-grid">
+        <div className="stat-card sage">
+          <div className="stat-icon">✅</div>
+          <div className="stat-label">Delivered</div>
+          <div className="stat-value" style={{ fontSize:"1.6rem" }}>{deliveredDays} days</div>
+        </div>
+        <div className="stat-card rose">
+          <div className="stat-icon">❌</div>
+          <div className="stat-label">Not Delivered</div>
+          <div className="stat-value" style={{ fontSize:"1.6rem" }}>{daysInMonth - deliveredDays} days</div>
+        </div>
+        <div className="stat-card gold">
+          <div className="stat-icon">🛍️</div>
+          <div className="stat-label">Total Packets</div>
+          <div className="stat-value" style={{ fontSize:"1.6rem" }}>{totalPackets}</div>
+        </div>
+        <div className="stat-card terracotta">
+          <div className="stat-icon">💰</div>
+          <div className="stat-label">Monthly Cost</div>
+          <div className="stat-value" style={{ fontSize:"1.6rem" }}>₹{totalCost}</div>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="flex justify-between items-center" style={{ marginBottom:"1.5rem" }}>
+          <button className="btn btn-ghost btn-sm" onClick={prevMonth}>‹ Prev</button>
+          <h2 className="font-serif" style={{ fontSize:"1.4rem", fontWeight:600 }}>{MONTHS[month]} {year}</h2>
+          <button className="btn btn-ghost btn-sm" onClick={nextMonth}>Next ›</button>
+        </div>
+
+        <div className="flex gap-md" style={{ marginBottom:"1rem", flexWrap:"wrap" }}>
+          <div className="flex items-center gap-sm"><span style={{ width:14,height:14,borderRadius:"50%",background:"rgba(138,171,142,0.4)",display:"inline-block" }} /><span className="text-sm text-muted">Delivered</span></div>
+          <div className="flex items-center gap-sm"><span style={{ width:14,height:14,borderRadius:"50%",background:"rgba(232,145,126,0.3)",display:"inline-block" }} /><span className="text-sm text-muted">Not Delivered</span></div>
+        </div>
+
+        <div className="cal-grid">
+          {DAYS.map(d => <div key={d} className="cal-day-header">{d}</div>)}
+          {Array(firstDay).fill(null).map((_,i) => <div key={`e${i}`} className="cal-day empty" />)}
+          {Array(daysInMonth).fill(null).map((_,i) => {
+            const day  = i + 1;
+            const key  = dateStr(day);
+            const log  = logs[key];
+            const isToday = year === now.getFullYear() && month === now.getMonth() && day === now.getDate();
+            const cls  = log ? (log.delivered ? "delivered" : "not-delivered") : "";
+            return (
+              <button key={day}
+                className={`cal-day ${cls} ${isToday ? "today" : ""}`}
+                onClick={() => toggleDay(day)}
+                onContextMenu={e => { e.preventDefault(); openEdit(day); }}
+                title={`${day} ${MONTHS[month]} — ${log?.delivered ? `Delivered (${log.packets || settings.defaultPackets} packets)` : "Not delivered"} | Right-click to edit`}
+                style={{ position:"relative" }}>
+                <span>{day}</span>
+                {log?.delivered && log.packets !== settings.defaultPackets && (
+                  <span style={{ position:"absolute",top:2,right:2,fontSize:"0.55rem",background:"#4a7a4e",color:"white",borderRadius:"50%",width:12,height:12,display:"flex",alignItems:"center",justifyContent:"center" }}>
+                    {log.packets}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="divider" />
+        <div className="text-sm text-muted" style={{ textAlign:"center" }}>
+          ₹{settings.pricePerPacket}/packet · Default: {settings.defaultPackets} packets/day
+        </div>
+      </div>
+
+      {/* Settings Modal */}
+      {settingsModal && (
+        <div className="modal-overlay" onClick={() => setSettingsModal(false)}>
+          <div className="modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <div className="modal-title">🥛 Milk Settings</div>
+              <button className="modal-close" onClick={() => setSettingsModal(false)}>✕</button>
+            </div>
+            <div className="form-group">
+              <label className="form-label">Price per Packet (₹)</label>
+              <input type="number" className="form-input" value={settings.pricePerPacket}
+                onChange={e => setSettings(s => ({ ...s, pricePerPacket: parseFloat(e.target.value) || 0 }))} />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Default Packets per Day</label>
+              <input type="number" min="1" max="10" className="form-input" value={settings.defaultPackets}
+                onChange={e => setSettings(s => ({ ...s, defaultPackets: parseInt(e.target.value) || 2 }))} />
+            </div>
+            <div className="flex gap-sm" style={{ justifyContent:"flex-end" }}>
+              <button className="btn btn-ghost" onClick={() => setSettingsModal(false)}>Cancel</button>
+              <button className="btn btn-primary" onClick={() => { setSettingsModal(false); showToast("Settings saved! ✅"); }}>Save</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Packets Modal */}
+      {editModal && (
+        <div className="modal-overlay" onClick={() => setEditModal(null)}>
+          <div className="modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <div className="modal-title">Edit — {editModal.day} {MONTHS[month]}</div>
+              <button className="modal-close" onClick={() => setEditModal(null)}>✕</button>
+            </div>
+            <div className="form-group">
+              <label className="form-label">Delivered?</label>
+              <div className="flex gap-sm">
+                <button className={`chip ${editModal.delivered ? "selected" : ""}`} onClick={() => setEditModal(p => ({ ...p, delivered: true }))}>✅ Yes</button>
+                <button className={`chip ${!editModal.delivered ? "selected" : ""}`} onClick={() => setEditModal(p => ({ ...p, delivered: false }))}>❌ No</button>
+              </div>
+            </div>
+            {editModal.delivered && (
+              <div className="form-group">
+                <label className="form-label">Number of Packets</label>
+                <input type="number" className="form-input" min="1" max="10" value={editModal.packets}
+                  onChange={e => setEditModal(p => ({ ...p, packets: parseInt(e.target.value) || 2 }))} />
+              </div>
+            )}
+            <div className="flex gap-sm" style={{ justifyContent:"flex-end" }}>
+              <button className="btn btn-ghost" onClick={() => setEditModal(null)}>Cancel</button>
+              <button className="btn btn-primary" onClick={saveEdit}>Save</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {toast && <div className="toast-container"><div className="toast success">{toast}</div></div>}
+    </div>
+  );
+}
