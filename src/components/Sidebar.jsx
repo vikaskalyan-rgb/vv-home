@@ -1,6 +1,5 @@
 import { Icon } from "./Icons";
 
-// Inline leaf icon since it's not in Icon library
 function LeafIcon({ size = 18 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
@@ -23,7 +22,7 @@ const NAV = [
   { id:"periods",   IconComp:Icon.Flower,        label:"Health Tracker",section:"Varsha"  },
 ];
 
-export default function Sidebar({ activePage, setActivePage, onLogout, isOpen, toggleSidebar }) {
+export default function Sidebar({ activePage, setActivePage, isOpen, toggleSidebar }) {
   let lastSection = null;
   return (
     <aside className={`sidebar ${isOpen ? "" : "closed"}`}>
@@ -31,7 +30,7 @@ export default function Sidebar({ activePage, setActivePage, onLogout, isOpen, t
         <div className="sidebar-logo">VV</div>
         <div className="sidebar-brand">
           <div className="sidebar-title">VV Home</div>
-          <div className="sidebar-sub">Family Dashboard</div>
+          <div className="sidebar-sub">Vikas & Varsha</div>
         </div>
         <button className="sidebar-toggle" onClick={toggleSidebar} title="Toggle sidebar">
           {isOpen ? <Icon.ChevronLeft /> : <Icon.ChevronRight />}
@@ -62,13 +61,9 @@ export default function Sidebar({ activePage, setActivePage, onLogout, isOpen, t
           <div className="user-avatar">V&V</div>
           <div style={{ overflow:"hidden" }}>
             <div className="user-name">Vikas & Varsha</div>
-            <div className="user-role">Family Account</div>
+            <div className="user-role">Our Home 🏡</div>
           </div>
         </div>
-        <button className="logout-btn" onClick={onLogout}>
-          <Icon.LogOut size={16} />
-          <span className="nav-label">Sign Out</span>
-        </button>
       </div>
     </aside>
   );

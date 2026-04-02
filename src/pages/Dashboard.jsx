@@ -4,12 +4,6 @@ import { Icon } from "../components/Icons";
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
 const fmt = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
 
-function getHeaders() {
-  return {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${localStorage.getItem("vv_token") || ""}`,
-  };
-}
 
 function greeting() {
   const h = new Date().getHours();
@@ -28,7 +22,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch(`${API_URL}/dashboard`, { headers: getHeaders() })
+    fetch(`${API_URL}/dashboard`, { headers: { "Content-Type": "application/json" } })
       .then(r => r.ok ? r.json() : null)
       .then(data => {
         if (data) {

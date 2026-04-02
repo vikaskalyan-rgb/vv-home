@@ -5,12 +5,6 @@ const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
 const CATEGORIES = ["Vegetables","Fruits","Dairy","Grains","Meat","Snacks","Beverages","Cleaning","Personal Care","Other"];
 const CAT_ICONS  = { Vegetables:Icon.Leaf, Fruits:Icon.Star, Dairy:Icon.Milk, Grains:Icon.Package, Meat:Icon.Star, Snacks:Icon.Star, Beverages:Icon.Droplet, Cleaning:Icon.Sparkles, "Personal Care":Icon.Heart, Other:Icon.Package };
 
-function getHeaders() {
-  return {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${localStorage.getItem("vv_token") || ""}`,
-  };
-}
 
 export default function Grocery() {
   const [items, setItems]         = useState([]);
@@ -23,7 +17,7 @@ export default function Grocery() {
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 3000); };
 
   const loadItems = () => {
-    fetch(`${API_URL}/grocery`, { headers: getHeaders() })
+    fetch(`${API_URL}/grocery`, { headers: { "Content-Type": "application/json" } })
       .then(r => r.ok ? r.json() : [])
       .then(data => { if (Array.isArray(data)) setItems(data); })
       .catch(() => {})
@@ -40,7 +34,7 @@ export default function Grocery() {
     try {
       const res = await fetch(`${API_URL}/grocery`, {
         method: "POST",
-        headers: getHeaders(),
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
       const saved = res.ok ? await res.json() : null;
@@ -55,21 +49,21 @@ export default function Grocery() {
 
   const handleToggle = async (id) => {
     try {
-      await fetch(`${API_URL}/grocery/${id}/toggle`, { method:"PATCH", headers: getHeaders() });
+      await fetch(`${API_URL}/grocery/${id}/toggle`, { method:"PATCH", headers: { "Content-Type": "application/json" } });
     } catch {}
     setItems(prev => prev.map(i => i.id === id ? { ...i, checked: !i.checked } : i));
   };
 
   const handleDelete = async (id) => {
     try {
-      await fetch(`${API_URL}/grocery/${id}`, { method:"DELETE", headers: getHeaders() });
+      await fetch(`${API_URL}/grocery/${id}`, { method:"DELETE", headers: { "Content-Type": "application/json" } });
     } catch {}
     setItems(prev => prev.filter(i => i.id !== id));
   };
 
   const handleClearChecked = async () => {
     try {
-      await fetch(`${API_URL}/grocery/clear-checked`, { method:"DELETE", headers: getHeaders() });
+      await fetch(`${API_URL}/grocery/clear-checked`, { method:"DELETE", headers: { "Content-Type": "application/json" } });
     } catch {}
     setItems(prev => prev.filter(i => !i.checked));
     showToast("Cleared checked items!");

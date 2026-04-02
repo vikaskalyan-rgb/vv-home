@@ -5,12 +5,6 @@ const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
 const fmt = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
 const ICONS = ["🏖️","🏠","🚗","💍","📱","👶","✈️","🎓","💻","🏥","🎁","💰"];
 
-function getHeaders() {
-  return {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${localStorage.getItem("vv_token") || ""}`,
-  };
-}
 
 export default function Savings() {
   const [goals, setGoals]       = useState([]);
@@ -24,7 +18,7 @@ export default function Savings() {
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 3000); };
 
   useEffect(() => {
-    fetch(`${API_URL}/savings`, { headers: getHeaders() })
+    fetch(`${API_URL}/savings`, { headers: { "Content-Type": "application/json" } })
       .then(r => r.ok ? r.json() : [])
       .then(data => { if (Array.isArray(data)) setGoals(data); })
       .catch(() => {})
@@ -45,7 +39,7 @@ export default function Savings() {
     try {
       const res = await fetch(`${API_URL}/savings`, {
         method: "POST",
-        headers: getHeaders(),
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
       const saved = res.ok ? await res.json() : null;
@@ -65,7 +59,7 @@ export default function Savings() {
     try {
       await fetch(`${API_URL}/savings/${goal.id}`, {
         method: "PUT",
-        headers: getHeaders(),
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(updated),
       });
     } catch {}
@@ -77,7 +71,7 @@ export default function Savings() {
 
   const handleDelete = async (id) => {
     try {
-      await fetch(`${API_URL}/savings/${id}`, { method:"DELETE", headers: getHeaders() });
+      await fetch(`${API_URL}/savings/${id}`, { method:"DELETE", headers: { "Content-Type": "application/json" } });
     } catch {}
     setGoals(prev => prev.filter(g => g.id !== id));
     showToast("Goal removed");

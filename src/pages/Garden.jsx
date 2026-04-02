@@ -5,12 +5,6 @@ const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
 const MONTHS  = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const DAYS    = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 
-function getHeaders() {
-  return {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${localStorage.getItem("vv_token") || ""}`,
-  };
-}
 
 function LeafIcon({ size = 20, style = {} }) {
   return (
@@ -61,7 +55,7 @@ export default function Garden() {
   // Load logs for current month
   useEffect(() => {
     setLoading(true);
-    fetch(`${API_URL}/garden?month=${month + 1}&year=${year}`, { headers: getHeaders() })
+    fetch(`${API_URL}/garden?month=${month + 1}&year=${year}`, { headers: { "Content-Type": "application/json" } })
       .then(r => r.ok ? r.json() : [])
       .then(data => {
         if (Array.isArray(data)) {
@@ -93,7 +87,7 @@ export default function Garden() {
     try {
       const res = await fetch(`${API_URL}/garden`, {
         method: "POST",
-        headers: getHeaders(),
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ date: key, morning: updated.morning, evening: updated.evening }),
       });
       if (res.ok) {

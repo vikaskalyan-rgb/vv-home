@@ -5,12 +5,6 @@ const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
 const DAYS    = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const MONTHS  = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 
-function getHeaders() {
-  return {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${localStorage.getItem("vv_token") || ""}`,
-  };
-}
 
 export default function Milk() {
   const now = new Date();
@@ -26,7 +20,7 @@ export default function Milk() {
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 3000); };
 
   useEffect(() => {
-    fetch(`${API_URL}/milk/settings`, { headers: getHeaders() })
+    fetch(`${API_URL}/milk/settings`, { headers: { "Content-Type": "application/json" } })
       .then(r => r.ok ? r.json() : null)
       .then(d => { if (d) setSettings({ defaultPackets: d.defaultPackets, pricePerPacket: Number(d.pricePerPacket) }); })
       .catch(() => {});
@@ -34,7 +28,7 @@ export default function Milk() {
 
   useEffect(() => {
     setLoading(true);
-    fetch(`${API_URL}/milk?month=${month + 1}&year=${year}`, { headers: getHeaders() })
+    fetch(`${API_URL}/milk?month=${month + 1}&year=${year}`, { headers: { "Content-Type": "application/json" } })
       .then(r => r.ok ? r.json() : [])
       .then(data => {
         if (Array.isArray(data)) {
@@ -58,7 +52,7 @@ export default function Milk() {
     try {
       await fetch(`${API_URL}/milk`, {
         method: "POST",
-        headers: getHeaders(),
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ date: key, delivered: entry.delivered, packets: entry.packets }),
       });
     } catch {}
@@ -93,7 +87,7 @@ export default function Milk() {
     try {
       await fetch(`${API_URL}/milk/settings`, {
         method: "PUT",
-        headers: getHeaders(),
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(settings),
       });
     } catch {}

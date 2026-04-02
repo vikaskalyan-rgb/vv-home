@@ -5,12 +5,6 @@ const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
 const DAYS    = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const MONTHS  = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 
-function getHeaders() {
-  return {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${localStorage.getItem("vv_token") || ""}`,
-  };
-}
 
 export default function Maid() {
   const now = new Date();
@@ -26,7 +20,7 @@ export default function Maid() {
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 3000); };
 
   useEffect(() => {
-    fetch(`${API_URL}/maid/settings`, { headers: getHeaders() })
+    fetch(`${API_URL}/maid/settings`, { headers: { "Content-Type": "application/json" } })
       .then(r => r.ok ? r.json() : null)
       .then(d => {
         if (d) {
@@ -41,7 +35,7 @@ export default function Maid() {
 
   useEffect(() => {
     setLoading(true);
-    fetch(`${API_URL}/maid?month=${month + 1}&year=${year}`, { headers: getHeaders() })
+    fetch(`${API_URL}/maid?month=${month + 1}&year=${year}`, { headers: { "Content-Type": "application/json" } })
       .then(r => r.ok ? r.json() : [])
       .then(data => {
         if (Array.isArray(data)) {
@@ -65,7 +59,7 @@ export default function Maid() {
     try {
       await fetch(`${API_URL}/maid`, {
         method: "POST",
-        headers: getHeaders(),
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ date: key, present }),
       });
     } catch {}
@@ -98,7 +92,7 @@ export default function Maid() {
     const payload = { dailyWage: settings.dailyWage, offDays: settings.offDays.join(",") };
     try {
       await fetch(`${API_URL}/maid/settings`, {
-        method: "PUT", headers: getHeaders(), body: JSON.stringify(payload),
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
       });
     } catch {}
     setSettingsModal(false);

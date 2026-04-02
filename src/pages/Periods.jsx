@@ -8,12 +8,6 @@ const SYMPTOMS = ["Cramps","Headache","Bloating","Fatigue","Mood swings","Back p
 const FLOWS    = ["Light","Medium","Heavy"];
 const MOODS    = ["😊 Happy","😐 Neutral","😔 Sad","😤 Irritable","😌 Calm","😴 Tired"];
 
-function getHeaders() {
-  return {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${localStorage.getItem("vv_token") || ""}`,
-  };
-}
 
 export default function Periods() {
   const now = new Date();
@@ -28,7 +22,7 @@ export default function Periods() {
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 3000); };
 
   useEffect(() => {
-    fetch(`${API_URL}/periods`, { headers: getHeaders() })
+    fetch(`${API_URL}/periods`, { headers: { "Content-Type": "application/json" } })
       .then(r => r.ok ? r.json() : [])
       .then(data => {
         if (Array.isArray(data)) {
@@ -69,7 +63,7 @@ export default function Periods() {
       const existing = safeLogs.find(l => l.date === modal);
       if (existing) {
         const res = await fetch(`${API_URL}/periods/${existing.id}`, {
-          method: "PUT", headers: getHeaders(), body: JSON.stringify(payload),
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
         });
         const saved = res.ok ? await res.json() : null;
         setLogs(prev => prev.map(l => l.date === modal
@@ -78,7 +72,7 @@ export default function Periods() {
         ));
       } else {
         const res = await fetch(`${API_URL}/periods`, {
-          method: "POST", headers: getHeaders(), body: JSON.stringify(payload),
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
         });
         const saved = res.ok ? await res.json() : null;
         const newLog = saved
@@ -100,7 +94,7 @@ export default function Periods() {
 
   const removeLog = async (log) => {
     try {
-      await fetch(`${API_URL}/periods/${log.id}`, { method:"DELETE", headers: getHeaders() });
+      await fetch(`${API_URL}/periods/${log.id}`, { method:"DELETE", headers: { "Content-Type": "application/json" } });
     } catch {}
     setLogs(prev => prev.filter(l => l.date !== log.date));
   };

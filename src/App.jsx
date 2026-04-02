@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Expenses from "./pages/Expenses";
 import Milk from "./pages/Milk";
@@ -42,14 +41,11 @@ const PAGE_ICONS = {
 };
 
 export default function App() {
-  const [isLoggedIn, setIsLoggedIn]   = useState(false);
   const [activePage, setActivePage]   = useState("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [isMobile, setIsMobile]       = useState(false);
 
   useEffect(() => {
-    const token = localStorage.getItem("vv_token");
-    if (token) setIsLoggedIn(true);
     const check = () => setIsMobile(window.innerWidth <= 768);
     check();
     window.addEventListener("resize", check);
@@ -58,11 +54,6 @@ export default function App() {
     if (page && PAGE_TITLES[page]) setActivePage(page);
     return () => window.removeEventListener("resize", check);
   }, []);
-
-  const handleLogin  = () => setIsLoggedIn(true);
-  const handleLogout = () => { localStorage.removeItem("vv_token"); setIsLoggedIn(false); };
-
-  if (!isLoggedIn) return <Login onLogin={handleLogin} />;
 
   const pages = {
     dashboard: <Dashboard />, expenses: <Expenses />,
@@ -80,7 +71,6 @@ export default function App() {
         <Sidebar
           activePage={activePage}
           setActivePage={setActivePage}
-          onLogout={handleLogout}
           isOpen={sidebarOpen}
           toggleSidebar={() => setSidebarOpen(o => !o)}
         />
@@ -96,13 +86,8 @@ export default function App() {
               <ActivePageIcon size={16} style={{ color:"var(--blush-400)", flexShrink:0 }} />
               <span className="mobile-page-title">{PAGE_TITLES[activePage]}</span>
             </div>
-            <button className="mobile-logout" onClick={handleLogout}
-              style={{ display:"flex", alignItems:"center", justifyContent:"center" }}>
-              <Icon.LogOut size={17} />
-            </button>
           </div>
         )}
-
         <div className={`page-wrapper ${isMobile ? "mobile-page-wrapper" : ""}`}>
           {pages[activePage]}
         </div>

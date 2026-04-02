@@ -11,12 +11,6 @@ function fmtDate(d) {
   try { return new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" }); }
   catch { return d; }
 }
-function getHeaders() {
-  return {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${localStorage.getItem("vv_token") || ""}`,
-  };
-}
 
 const MOCK_EXPENSES = []; // starts empty — real data loads from API
 const MOCK_SUMMARY = { today: 0, thisWeek: 0, thisMonth: 0, thisYear: 0 };
@@ -39,8 +33,8 @@ export default function Expenses() {
     const load = async () => {
       try {
         const [expRes, sumRes] = await Promise.all([
-          fetch(`${API_URL}/expenses`, { headers: getHeaders() }),
-          fetch(`${API_URL}/expenses/summary`, { headers: getHeaders() }),
+          fetch(`${API_URL}/expenses`, { headers: { "Content-Type": "application/json" } }),
+          fetch(`${API_URL}/expenses/summary`, { headers: { "Content-Type": "application/json" } }),
         ]);
         if (expRes.ok) {
           const data = await expRes.json();
@@ -65,7 +59,7 @@ export default function Expenses() {
     try {
       const res = await fetch(`${API_URL}/expenses`, {
         method: "POST",
-        headers: getHeaders(),
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
       const saved = res.ok ? await res.json() : null;
@@ -88,7 +82,7 @@ export default function Expenses() {
 
   const handleDelete = async (id) => {
     try {
-      await fetch(`${API_URL}/expenses/${id}`, { method:"DELETE", headers: getHeaders() });
+      await fetch(`${API_URL}/expenses/${id}`, { method:"DELETE", headers: { "Content-Type": "application/json" } });
     } catch {}
     setExpenses(prev => prev.filter(e => e.id !== id));
     showToast("Removed");
@@ -99,7 +93,7 @@ export default function Expenses() {
     try {
       await fetch(`${API_URL}/income`, {
         method: "POST",
-        headers: getHeaders(),
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...incomeForm, amount: parseFloat(incomeForm.amount) }),
       });
     } catch {}

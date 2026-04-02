@@ -6,12 +6,6 @@ const fmt = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
 const CATEGORIES = ["Rent","Electricity","Water","Internet","Gas","Mobile","OTT","Insurance","Loan EMI","Other"];
 const CAT_ICONS  = { Rent:Icon.Home, Electricity:Icon.Sparkles, Water:Icon.Droplet, Internet:Icon.Star, Gas:Icon.AlertCircle, Mobile:Icon.Star, OTT:Icon.Star, Insurance:Icon.Star, "Loan EMI":Icon.PiggyBank, Other:Icon.Receipt };
 
-function getHeaders() {
-  return {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${localStorage.getItem("vv_token") || ""}`,
-  };
-}
 function today() { return new Date().toISOString().split("T")[0]; }
 function getDaysLeft(dueDate) {
   try {
@@ -31,7 +25,7 @@ export default function Bills() {
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 3000); };
 
   useEffect(() => {
-    fetch(`${API_URL}/bills`, { headers: getHeaders() })
+    fetch(`${API_URL}/bills`, { headers: { "Content-Type": "application/json" } })
       .then(r => r.ok ? r.json() : [])
       .then(data => { if (Array.isArray(data)) setBills(data); })
       .catch(() => {})
@@ -46,7 +40,7 @@ export default function Bills() {
     try {
       const res = await fetch(`${API_URL}/bills`, {
         method: "POST",
-        headers: getHeaders(),
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
       const saved = res.ok ? await res.json() : null;
@@ -61,7 +55,7 @@ export default function Bills() {
 
   const handlePay = async (id) => {
     try {
-      await fetch(`${API_URL}/bills/${id}/pay`, { method:"PATCH", headers: getHeaders() });
+      await fetch(`${API_URL}/bills/${id}/pay`, { method:"PATCH", headers: { "Content-Type": "application/json" } });
     } catch {}
     setBills(prev => prev.map(b => b.id === id ? { ...b, paid: true } : b));
     showToast("Marked as paid! ✅");
@@ -69,7 +63,7 @@ export default function Bills() {
 
   const handleDelete = async (id) => {
     try {
-      await fetch(`${API_URL}/bills/${id}`, { method:"DELETE", headers: getHeaders() });
+      await fetch(`${API_URL}/bills/${id}`, { method:"DELETE", headers: { "Content-Type": "application/json" } });
     } catch {}
     setBills(prev => prev.filter(b => b.id !== id));
     showToast("Removed");
