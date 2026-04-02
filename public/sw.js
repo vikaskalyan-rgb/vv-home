@@ -1,14 +1,20 @@
-const CACHE_NAME = 'vv-home-v1';
+const CACHE_NAME = 'vv-home-v2';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
 ];
 
-// Install — cache static assets
+// Install
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
+    caches.open(CACHE_NAME).then((cache) => {
+      return Promise.allSettled(
+        STATIC_ASSETS.map(url =>
+          cache.add(url).catch(() => {}) // silently skip failures
+        )
+      );
+    })
   );
   self.skipWaiting();
 });
@@ -23,21 +29,40 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Fetch — network first, fall back to cache
+// Fetch — only cache GET requests, skip everything else
 self.addEventListener('fetch', (event) => {
   const { request } = event;
+
+  // Only handle GET requests — skip HEAD, POST, PUT, DELETE etc.
+  if (request.method !== 'GET') return;
+
   // Don't cache API calls
   if (request.url.includes('/api/')) {
-    event.respondWith(fetch(request).catch(() => new Response('{"error":"offline"}', { headers: { 'Content-Type': 'application/json' } })));
+    event.respondWith(
+      fetch(request).catch(() =>
+        new Response(JSON.stringify({ error: 'offline' }), {
+          headers: { 'Content-Type': 'application/json' }
+        })
+      )
+    );
     return;
   }
+
+  // Network first, fall back to cache for GET requests only
   event.respondWith(
     fetch(request)
       .then((response) => {
-        const clone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+        // Only cache valid GET responses
+        if (response && response.status === 200 && request.method === 'GET') {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(request, clone).catch(() => {}); // silently skip put errors
+          });
+        }
         return response;
       })
-      .catch(() => caches.match(request).then((cached) => cached || caches.match('/index.html')))
+      .catch(() =>
+        caches.match(request).then((cached) => cached || caches.match('/index.html'))
+      )
   );
 });

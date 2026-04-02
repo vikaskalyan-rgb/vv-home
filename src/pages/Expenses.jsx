@@ -18,12 +18,7 @@ function getHeaders() {
   };
 }
 
-const MOCK_EXPENSES = [
-  { id:1, person:"Vikas",  category:"Food",      description:"Lunch",   amount:180,  date:"2025-03-30" },
-  { id:2, person:"Varsha", category:"Shopping",  description:"Saree",   amount:1500, date:"2025-03-29" },
-  { id:3, person:"Vikas",  category:"Transport", description:"Petrol",  amount:800,  date:"2025-03-28" },
-  { id:4, person:"Varsha", category:"Grocery",   description:"Veggies", amount:450,  date:"2025-03-27" },
-];
+const MOCK_EXPENSES = []; // starts empty — real data loads from API
 const MOCK_SUMMARY = { today: 0, thisWeek: 0, thisMonth: 0, thisYear: 0 };
 
 export default function Expenses() {
