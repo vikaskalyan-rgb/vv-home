@@ -35,7 +35,7 @@ export default function Milk() {
           const map = {};
           data.forEach(l => {
             const key = l.date?.split("T")[0] || l.date;
-            map[key] = { delivered: l.delivered, packets: l.packets }; // load all including false
+            map[key] = { delivered: Boolean(l.delivered), packets: l.packets || 2 };
           });
           setLogs(map);
         }
@@ -279,7 +279,7 @@ export default function Milk() {
             <div className="flex gap-sm" style={{ justifyContent:"space-between" }}>
               <button className="btn btn-danger btn-sm" onClick={() => {
                 setLogs(prev => { const n = {...prev}; delete n[editModal.key]; return n; });
-                fetch(`${API_URL}/milk`, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ date: editModal.key, delivered: false, packets: settings.defaultPackets }) }).catch(()=>{});
+                fetch(`${API_URL}/milk/delete`, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ date: editModal.key }) }).catch(()=>{});
                 setEditModal(null);
                 showToast("Unmarked");
               }}>

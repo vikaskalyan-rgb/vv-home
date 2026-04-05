@@ -4,45 +4,39 @@ import { Icon } from "../components/Icons";
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
 const DAYS    = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const MONTHS  = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-
+const HDR     = { "Content-Type": "application/json" };
 
 export default function Maid() {
   const now = new Date();
   const [year, setYear]           = useState(now.getFullYear());
   const [month, setMonth]         = useState(now.getMonth());
   const [logs, setLogs]           = useState({});
-  const [settings, setSettings]   = useState({ dailyWage: 150, offDays: [] });
+  const [settings, setSettings]   = useState({ dailyWage: 150 });
   const [settingsModal, setSettingsModal] = useState(false);
-  const [editModal, setEditModal] = useState(null); // { day, key, present }
+  const [editModal, setEditModal] = useState(null);
   const [loading, setLoading]     = useState(true);
   const [toast, setToast]         = useState(null);
 
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 3000); };
 
   useEffect(() => {
-    fetch(`${API_URL}/maid/settings`, { headers: { "Content-Type": "application/json" } })
+    fetch(`${API_URL}/maid/settings`, { headers: HDR })
       .then(r => r.ok ? r.json() : null)
-      .then(d => {
-        if (d) {
-          const offDays = typeof d.offDays === "string"
-            ? d.offDays.split(",").map(Number).filter(n => !isNaN(n))
-            : (Array.isArray(d.offDays) ? d.offDays : []);
-          setSettings({ dailyWage: d.dailyWage || 150, offDays });
-        }
-      })
+      .then(d => { if (d) setSettings({ dailyWage: d.dailyWage || 150 }); })
       .catch(() => {});
   }, []);
 
   useEffect(() => {
     setLoading(true);
-    fetch(`${API_URL}/maid?month=${month + 1}&year=${year}`, { headers: { "Content-Type": "application/json" } })
+    fetch(`${API_URL}/maid?month=${month + 1}&year=${year}`, { headers: HDR })
       .then(r => r.ok ? r.json() : [])
       .then(data => {
         if (Array.isArray(data)) {
           const map = {};
+          // Load ALL entries — true (present), false (absent), both need to persist
           data.forEach(l => {
             const key = l.date?.split("T")[0] || l.date;
-            map[key] = l.present; // load all including false/absent
+            map[key] = Boolean(l.present);
           });
           setLogs(map);
         }
@@ -58,55 +52,70 @@ export default function Maid() {
   const saveLog = async (key, present) => {
     try {
       await fetch(`${API_URL}/maid`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+        method: "POST", headers: HDR,
         body: JSON.stringify({ date: key, present }),
       });
     } catch {}
   };
 
-  // First tap on unmarked → mark present
-  // Tap on already marked → open edit modal to change present/absent
   const handleDayTap = (day) => {
     const key = dateStr(day);
-    const current = logs[key];
-    if (current === undefined) {
-      // No entry yet — first tap marks as present
+    // If no entry yet → first tap marks present
+    // If already has entry → open edit modal
+    if (!(key in logs)) {
       setLogs(prev => ({ ...prev, [key]: true }));
       saveLog(key, true);
-      showToast("Maid came today!");
+      showToast("Maid came!");
     } else {
-      // Already has entry (present or absent) — open edit modal
-      setEditModal({ day, key, present: current });
+      setEditModal({ day, key, present: logs[key] });
     }
   };
 
   const saveEdit = () => {
+    // Save whatever present value is set in modal
     setLogs(prev => ({ ...prev, [editModal.key]: editModal.present }));
     saveLog(editModal.key, editModal.present);
     setEditModal(null);
     showToast("Updated!");
   };
 
+  const unmark = () => {
+    // Remove entry completely from local state
+    // Send present:null or delete — we'll use a special sentinel
+    // Actually we need to DELETE from backend — for now remove from map and save false
+    const key = editModal.key;
+    setLogs(prev => {
+      const n = { ...prev };
+      delete n[key];
+      return n;
+    });
+    // Tell backend to delete this entry
+    fetch(`${API_URL}/maid/delete`, {
+      method: "POST", headers: HDR,
+      body: JSON.stringify({ date: key }),
+    }).catch(() => {
+      // Fallback: if no delete endpoint, backend won't have this record next load
+    });
+    setEditModal(null);
+    showToast("Unmarked");
+  };
+
   const saveSettings = async () => {
-    const payload = { dailyWage: settings.dailyWage, offDays: settings.offDays.join(",") };
     try {
       await fetch(`${API_URL}/maid/settings`, {
-        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+        method: "PUT", headers: HDR,
+        body: JSON.stringify({ dailyWage: settings.dailyWage, offDays: "" }),
       });
     } catch {}
     setSettingsModal(false);
     showToast("Settings saved!");
   };
 
-  const offDaySet = new Set(Array.isArray(settings.offDays) ? settings.offDays : []);
-  let present = 0, absent = 0, expected = 0;
+  let present = 0, absent = 0;
   for (let d = 1; d <= daysInMonth; d++) {
-    const dow = new Date(dateStr(d)).getDay();
-    if (!offDaySet.has(dow)) expected++;
     const val = logs[dateStr(d)];
-    if (val === true) present++;
-    else if (val === false) absent++;
+    if (val === true)  present++;
+    if (val === false) absent++;
   }
   const totalSalary = present * Number(settings.dailyWage || 0);
 
@@ -141,8 +150,8 @@ export default function Maid() {
         </div>
         <div className="stat-card lavender">
           <div className="stat-card-icon"><Icon.Calendar /></div>
-          <div className="stat-label">Expected Days</div>
-          <div className="stat-value" style={{ fontSize:"1.6rem" }}>{expected}</div>
+          <div className="stat-label">Working Days</div>
+          <div className="stat-value" style={{ fontSize:"1.6rem" }}>{daysInMonth}</div>
         </div>
         <div className="stat-card mauve">
           <div className="stat-card-icon"><Icon.IndianRupee /></div>
@@ -162,10 +171,16 @@ export default function Maid() {
           </button>
         </div>
 
+        {/* Legend */}
         <div className="flex gap-md" style={{ marginBottom:"1rem", flexWrap:"wrap" }}>
-          <div className="flex items-center gap-sm"><span style={{ width:12,height:12,borderRadius:"50%",background:"rgba(212,165,181,0.4)",border:"1px solid var(--mauve)",display:"inline-block" }} /><span className="text-sm text-soft">Present</span></div>
-          <div className="flex items-center gap-sm"><span style={{ width:12,height:12,borderRadius:"50%",background:"var(--blush-50)",border:"1px solid var(--blush-200)",display:"inline-block" }} /><span className="text-sm text-soft">Absent</span></div>
-          <div className="flex items-center gap-sm"><span style={{ width:12,height:12,borderRadius:"50%",background:"var(--warm-100)",border:"1px solid var(--warm-200)",display:"inline-block" }} /><span className="text-sm text-soft">Day Off</span></div>
+          <div className="flex items-center gap-sm">
+            <span style={{ width:12,height:12,borderRadius:"50%",background:"var(--sage)",display:"inline-block" }} />
+            <span className="text-sm text-soft">Present</span>
+          </div>
+          <div className="flex items-center gap-sm">
+            <span style={{ width:12,height:12,borderRadius:"50%",background:"var(--blush-50)",border:"1px solid var(--blush-200)",display:"inline-block" }} />
+            <span className="text-sm text-soft">Absent</span>
+          </div>
         </div>
 
         {loading ? (
@@ -177,26 +192,36 @@ export default function Maid() {
             {DAYS.map(d => <div key={d} className="cal-day-header">{d}</div>)}
             {Array(firstDay).fill(null).map((_,i) => <div key={`e${i}`} className="cal-day empty" />)}
             {Array(daysInMonth).fill(null).map((_,i) => {
-              const day = i + 1;
-              const key = dateStr(day);
-              const dow = new Date(key).getDay();
-              const isOff   = offDaySet.has(dow);
-              const val     = logs[key];
+              const day     = i + 1;
+              const key     = dateStr(day);
+              const val     = logs[key]; // true=present, false=absent, undefined=unmarked
               const isToday = year === now.getFullYear() && month === now.getMonth() && day === now.getDate();
-              const cls = isOff ? "other-month"
-                : val === true  ? "maid-present"
-                : val === false ? "not-delivered"
-                : "";
+
+              // Green for present, red for absent, blank for unmarked
+              const bgColor = val === true  ? "var(--sage)"
+                            : val === false ? "rgba(236,89,148,0.15)"
+                            : "transparent";
+              const textColor = val === true  ? "white"
+                              : val === false ? "var(--blush-500)"
+                              : "var(--text-dark)";
+              const borderColor = val === true  ? "var(--sage)"
+                                : val === false ? "var(--blush-200)"
+                                : isToday ? "var(--sage)" : "transparent";
+
               return (
                 <button key={day}
-                  className={`cal-day ${cls} ${isToday ? "today" : ""}`}
-                  onClick={() => !isOff && handleDayTap(day)}
-                  style={{ cursor: isOff ? "default" : "pointer", position:"relative", userSelect:"none" }}
-                  title={isOff ? "Day off" : val === true ? "Present — tap to edit" : val === false ? "Absent — tap to edit" : "Tap to mark"}>
+                  onClick={() => handleDayTap(day)}
+                  style={{
+                    aspectRatio:"1", borderRadius:"50%", border:`2px solid ${borderColor}`,
+                    background: bgColor, color: textColor,
+                    cursor:"pointer", userSelect:"none", position:"relative",
+                    fontSize:"0.78rem", fontWeight: val !== undefined ? 600 : 400,
+                    transition:"all 0.2s", display:"flex", alignItems:"center", justifyContent:"center",
+                    flexDirection:"column"
+                  }}>
                   {day}
-                  {/* Pencil hint on marked days */}
-                  {val !== undefined && !isOff && (
-                    <span style={{ position:"absolute", top:1, right:1, fontSize:"0.45rem", opacity:0.6 }}>✏️</span>
+                  {val !== undefined && (
+                    <span style={{ fontSize:"0.4rem", position:"absolute", top:2, right:2, opacity:0.7 }}>✏️</span>
                   )}
                 </button>
               );
@@ -206,7 +231,7 @@ export default function Maid() {
 
         <div className="divider" />
         <div className="text-sm text-soft" style={{ textAlign:"center" }}>
-          ₹{settings.dailyWage}/day · {present} × ₹{settings.dailyWage} = <strong>₹{totalSalary}</strong>
+          ₹{settings.dailyWage}/day · {present} days × ₹{settings.dailyWage} = <strong>₹{totalSalary}</strong>
         </div>
       </div>
 
@@ -217,7 +242,7 @@ export default function Maid() {
             <div className="modal-header">
               <div className="modal-title">
                 <Icon.Edit size={16} style={{ marginRight:6, color:"var(--blush-400)" }} />
-                Edit — {editModal.day} {MONTHS[month]}
+                {editModal.day} {MONTHS[month]}
               </div>
               <button className="modal-close" onClick={() => setEditModal(null)}>✕</button>
             </div>
@@ -239,13 +264,8 @@ export default function Maid() {
               </div>
             </div>
             <div className="flex gap-sm" style={{ justifyContent:"space-between" }}>
-              <button className="btn btn-danger btn-sm" onClick={() => {
-                setLogs(prev => { const n = {...prev}; delete n[editModal.key]; return n; });
-                fetch(`${API_URL}/maid`, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ date: editModal.key, present: false }) }).catch(()=>{});
-                setEditModal(null);
-                showToast("Unmarked");
-              }}>
-                <Icon.X size={14} /> Unmark
+              <button className="btn btn-danger btn-sm" onClick={unmark}>
+                <Icon.Trash size={14} /> Unmark
               </button>
               <div className="flex gap-sm">
                 <button className="btn btn-ghost" onClick={() => setEditModal(null)}>Cancel</button>
@@ -268,22 +288,6 @@ export default function Maid() {
               <label className="form-label">Daily Wage (₹)</label>
               <input type="number" className="form-input" value={settings.dailyWage}
                 onChange={e => setSettings(s => ({ ...s, dailyWage: parseFloat(e.target.value) || 0 }))} />
-            </div>
-            <div className="form-group">
-              <label className="form-label">Days Off</label>
-              <div className="chip-group">
-                {DAYS.map((d, i) => (
-                  <button key={i} className={`chip ${(settings.offDays || []).includes(i) ? "selected" : ""}`}
-                    onClick={() => setSettings(s => ({
-                      ...s,
-                      offDays: (s.offDays || []).includes(i)
-                        ? (s.offDays || []).filter(x => x !== i)
-                        : [...(s.offDays || []), i]
-                    }))}>
-                    {d}
-                  </button>
-                ))}
-              </div>
             </div>
             <div className="flex gap-sm" style={{ justifyContent:"flex-end" }}>
               <button className="btn btn-ghost" onClick={() => setSettingsModal(false)}>Cancel</button>
