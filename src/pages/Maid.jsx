@@ -11,7 +11,7 @@ export default function Maid() {
   const [year, setYear]           = useState(now.getFullYear());
   const [month, setMonth]         = useState(now.getMonth());
   const [logs, setLogs]           = useState({});
-  const [settings, setSettings]   = useState({ dailyWage: 150, offDays: [0] });
+  const [settings, setSettings]   = useState({ dailyWage: 150, offDays: [] });
   const [settingsModal, setSettingsModal] = useState(false);
   const [editModal, setEditModal] = useState(null); // { day, key, present }
   const [loading, setLoading]     = useState(true);
@@ -26,7 +26,7 @@ export default function Maid() {
         if (d) {
           const offDays = typeof d.offDays === "string"
             ? d.offDays.split(",").map(Number).filter(n => !isNaN(n))
-            : (Array.isArray(d.offDays) ? d.offDays : [0]);
+            : (Array.isArray(d.offDays) ? d.offDays : []);
           setSettings({ dailyWage: d.dailyWage || 150, offDays });
         }
       })
@@ -42,7 +42,7 @@ export default function Maid() {
           const map = {};
           data.forEach(l => {
             const key = l.date?.split("T")[0] || l.date;
-            if (l.present === true) map[key] = true;
+            map[key] = l.present; // load all including false/absent
           });
           setLogs(map);
         }
@@ -70,13 +70,13 @@ export default function Maid() {
   const handleDayTap = (day) => {
     const key = dateStr(day);
     const current = logs[key];
-    if (current === undefined || current === false) {
-      // Not marked or unmarked — mark as present
+    if (current === undefined) {
+      // No entry yet — first tap marks as present
       setLogs(prev => ({ ...prev, [key]: true }));
       saveLog(key, true);
       showToast("Maid came today!");
     } else {
-      // Already marked present — open edit modal
+      // Already has entry (present or absent) — open edit modal
       setEditModal({ day, key, present: current });
     }
   };
@@ -99,7 +99,7 @@ export default function Maid() {
     showToast("Settings saved!");
   };
 
-  const offDaySet = new Set(Array.isArray(settings.offDays) ? settings.offDays : [0]);
+  const offDaySet = new Set(Array.isArray(settings.offDays) ? settings.offDays : []);
   let present = 0, absent = 0, expected = 0;
   for (let d = 1; d <= daysInMonth; d++) {
     const dow = new Date(dateStr(d)).getDay();
@@ -185,6 +185,7 @@ export default function Maid() {
               const isToday = year === now.getFullYear() && month === now.getMonth() && day === now.getDate();
               const cls = isOff ? "other-month"
                 : val === true  ? "maid-present"
+                : val === false ? "not-delivered"
                 : "";
               return (
                 <button key={day}

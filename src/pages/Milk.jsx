@@ -35,7 +35,7 @@ export default function Milk() {
           const map = {};
           data.forEach(l => {
             const key = l.date?.split("T")[0] || l.date;
-            if (l.delivered) map[key] = { delivered: l.delivered, packets: l.packets };
+            map[key] = { delivered: l.delivered, packets: l.packets }; // load all including false
           });
           setLogs(map);
         }
@@ -63,11 +63,11 @@ export default function Milk() {
   const handleDayTap = (day) => {
     const key = dateStr(day);
     const existing = logs[key];
-    if (existing && existing.delivered) {
-      // Already marked as delivered — open edit modal
+    if (existing) {
+      // Already has entry — open edit modal to toggle or change packets
       setEditModal({ day, key, delivered: existing.delivered, packets: existing.packets || settings.defaultPackets });
     } else {
-      // First tap — mark as delivered
+      // No entry yet — first tap marks as delivered
       const newEntry = { delivered: true, packets: settings.defaultPackets };
       setLogs(prev => ({ ...prev, [key]: newEntry }));
       saveLog(key, newEntry);
