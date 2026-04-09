@@ -446,7 +446,7 @@ body::before {
 }
 
 /* ===== FORMS ===== */
-.form-group { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 1rem; }
+.form-group { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.85rem; }
 
 .form-label {
   font-size: 0.72rem;
@@ -458,7 +458,7 @@ body::before {
 
 .form-input, .form-select, .form-textarea {
   width: 100%;
-  padding: 0.72rem 0.95rem;
+  padding: 0.65rem 0.9rem;
   border: 1.5px solid var(--warm-200);
   border-radius: var(--radius-sm);
   font-family: 'Nunito', sans-serif;
@@ -617,26 +617,41 @@ tbody tr:hover td { background: rgba(253,232,240,0.3); }
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   z-index: 1000;
-  display: flex; align-items: center; justify-content: center;
-  padding: 1rem;
+  display: flex;
+  align-items: flex-end; /* sheet slides up from bottom on mobile */
+  justify-content: center;
+  padding: 0;
   animation: fadeIn 0.18s var(--ease);
 }
 .modal {
-  background: rgba(255,255,255,0.96);
-  border-radius: var(--radius-xl);
-  padding: 2rem;
-  width: 100%; max-width: 480px;
-  box-shadow: var(--shadow-xl);
-  animation: modalIn 0.26s var(--spring);
+  background: rgba(255,255,255,0.98);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0; /* rounded top only */
+  padding: 1.25rem 1.25rem 2rem;
+  width: 100%; max-width: 540px;
+  max-height: 92vh;            /* never taller than 92% of screen */
+  overflow-y: auto;            /* scroll inside modal, not the page */
+  -webkit-overflow-scrolling: touch;
+  box-shadow: 0 -8px 40px rgba(45,31,40,0.18);
+  animation: sheetUp 0.28s cubic-bezier(0.34,1.56,0.64,1);
   border: 1px solid rgba(255,255,255,1);
+  /* drag handle hint */
+  position: relative;
+}
+.modal::before {
+  content: '';
+  display: block;
+  width: 36px; height: 4px;
+  background: var(--warm-200);
+  border-radius: 2px;
+  margin: 0 auto 1rem;
 }
 .modal-header {
   display: flex; align-items: center; justify-content: space-between;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1rem;
 }
 .modal-title {
   font-family: 'Bodoni Moda', serif;
-  font-size: 1.3rem; color: var(--text-dark);
+  font-size: 1.2rem; color: var(--text-dark);
   font-weight: 400;
 }
 .modal-close {
@@ -719,6 +734,10 @@ tbody tr:hover td { background: rgba(253,232,240,0.3); }
 }
 @keyframes fadeIn {
   from { opacity: 0; } to { opacity: 1; }
+}
+@keyframes sheetUp {
+  from { transform: translateY(100%); opacity: 0; }
+  to   { transform: translateY(0);   opacity: 1; }
 }
 @keyframes modalIn {
   from { opacity: 0; transform: scale(0.94) translateY(8px); }
@@ -817,4 +836,17 @@ tbody tr:hover td { background: rgba(253,232,240,0.3); }
 }
 @supports (padding-bottom: env(safe-area-inset-bottom)) {
   .mobile-page-wrapper { padding-bottom: calc(90px + env(safe-area-inset-bottom)) !important; }
+}
+
+@media (min-width: 769px) {
+  .modal-overlay {
+    align-items: center;
+    padding: 1rem;
+  }
+  .modal {
+    border-radius: var(--radius-xl);
+    padding: 1.75rem;
+    max-height: 85vh;
+  }
+  .modal::before { display: none; }
 }
