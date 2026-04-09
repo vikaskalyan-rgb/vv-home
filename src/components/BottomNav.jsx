@@ -10,8 +10,6 @@ function LeafIcon({ size = 20 }) {
     </svg>
   );
 }
-
-
 function WalkIcon({ size = 20 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
@@ -23,21 +21,25 @@ function WalkIcon({ size = 20 }) {
     </svg>
   );
 }
+
 const MAIN = [
   { id:"dashboard", IconComp:Icon.LayoutDash,  label:"Home"     },
-  { id:"milk",      IconComp:Icon.Milk,         label:"Milk"     },
-  { id:"maid",     IconComp:Icon.Broom,      label:"Maid"    },
-  { id:"garden",   IconComp:LeafIcon,        label:"Garden"  },
-  { id:"walk",     IconComp:WalkIcon,        label:"Walk"    },
   { id:"expenses",  IconComp:Icon.Wallet,       label:"Expenses" },
+  { id:"milk",      IconComp:Icon.Milk,         label:"Milk"     },
+   { id:"maid",      IconComp:Icon.Broom,      label:"Maid"      },
+   { id:"garden",    IconComp:LeafIcon,        label:"Garden"    },
+  { id:"walk",      IconComp:WalkIcon,        label:"Walk"      },
   { id:"more",      IconComp:Icon.More,         label:"More"     },
 ];
 
 const MORE = [
-  { id:"savings",  IconComp:Icon.PiggyBank,  label:"Savings" },
-  { id:"grocery",   IconComp:Icon.ShoppingCart, label:"Grocery"  },
-  { id:"periods",  IconComp:Icon.Flower,     label:"Health"  },
-  { id:"bills",    IconComp:Icon.Bell,       label:"Bills"   },
+  { id:"carwash",   IconComp:Icon.Car,        label:"Car Wash"  },
+  { id:"savings",   IconComp:Icon.PiggyBank,  label:"Savings"   },
+ { id:"grocery",   IconComp:Icon.ShoppingCart, label:"Grocery"  },
+  { id:"periods",   IconComp:Icon.Flower,     label:"Health"    },
+  { id:"bills",     IconComp:Icon.Bell,       label:"Bills"     },
+  { id:"passwords", IconComp:Icon.Lock,       label:"Passwords" },
+  { id:"notes",     IconComp:Icon.FileText,   label:"Notes"     },
 ];
 
 export default function BottomNav({ activePage, setActivePage }) {
@@ -58,8 +60,8 @@ export default function BottomNav({ activePage, setActivePage }) {
             background:"rgba(255,255,255,0.97)",
             backdropFilter:"blur(24px)",
             borderRadius:20, padding:"1rem",
-            display:"grid", gridTemplateColumns:"1fr 1fr",
-            gap:"0.5rem", width:"min(88vw, 300px)",
+            display:"grid", gridTemplateColumns:"1fr 1fr 1fr",
+            gap:"0.5rem", width:"min(92vw, 340px)",
             boxShadow:"0 -8px 40px rgba(196,31,96,0.15)",
             border:"1px solid rgba(255,255,255,0.9)",
             animation:"drawerUp 0.22s cubic-bezier(0.34,1.56,0.64,1)"
@@ -68,17 +70,17 @@ export default function BottomNav({ activePage, setActivePage }) {
               <button key={item.id}
                 onClick={() => { setActivePage(item.id); setShowMore(false); }}
                 style={{
-                  display:"flex", alignItems:"center", gap:"0.6rem",
-                  padding:"0.7rem 0.9rem", borderRadius:12,
+                  display:"flex", alignItems:"center", gap:"0.5rem",
+                  padding:"0.65rem 0.75rem", borderRadius:12,
                   background: activePage === item.id ? "var(--blush-50)" : "var(--warm-50)",
                   border:`1.5px solid ${activePage === item.id ? "var(--blush-200)" : "transparent"}`,
                   cursor:"pointer", fontFamily:"'Nunito',sans-serif",
-                  fontSize:"0.84rem",
+                  fontSize:"0.82rem",
                   fontWeight: activePage === item.id ? 600 : 500,
                   color: activePage === item.id ? "var(--blush-500)" : "var(--text-soft)",
                   transition:"all 0.15s"
                 }}>
-                <item.IconComp size={18} />
+                <item.IconComp size={16} />
                 <span>{item.label}</span>
               </button>
             ))}
@@ -121,14 +123,12 @@ export default function BottomNav({ activePage, setActivePage }) {
               <span style={{
                 color: isActive ? "var(--blush-500)" : "var(--text-muted)",
                 transform: isActive ? "scale(1.12)" : "scale(1)",
-                transition:"all 0.18s",
-                display:"flex", alignItems:"center", justifyContent:"center"
+                transition:"all 0.18s", display:"flex", alignItems:"center", justifyContent:"center"
               }}>
                 <item.IconComp size={21} />
               </span>
               <span style={{
-                fontSize:"0.65rem",
-                fontFamily:"'Nunito',sans-serif",
+                fontSize:"0.65rem", fontFamily:"'Nunito',sans-serif",
                 fontWeight: isActive ? 700 : 500,
                 color: isActive ? "var(--blush-500)" : "var(--text-muted)",
                 letterSpacing:"0.02em"

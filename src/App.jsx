@@ -1,18 +1,21 @@
 import { useState, useEffect } from "react";
-import Dashboard from "./pages/Dashboard";
-import Expenses from "./pages/Expenses";
-import Milk from "./pages/Milk";
-import Maid from "./pages/Maid";
-import Periods from "./pages/Periods";
-import Savings from "./pages/Savings";
-import Grocery from "./pages/Grocery";
-import Bills from "./pages/Bills";
-import Garden from "./pages/Garden";
-import Walk from "./pages/Walk";
-import Sidebar from "./components/Sidebar";
-import BottomNav from "./components/BottomNav";
+import Dashboard  from "./pages/Dashboard";
+import Expenses   from "./pages/Expenses";
+import Milk       from "./pages/Milk";
+import Maid       from "./pages/Maid";
+import Periods    from "./pages/Periods";
+import Savings    from "./pages/Savings";
+import Grocery    from "./pages/Grocery";
+import Bills      from "./pages/Bills";
+import Garden     from "./pages/Garden";
+import Walk       from "./pages/Walk";
+import Passwords  from "./pages/Passwords";
+import CarWash    from "./pages/CarWash";
+import Notes      from "./pages/Notes";
+import Sidebar    from "./components/Sidebar";
+import BottomNav  from "./components/BottomNav";
 import PWAInstallPrompt from "./components/PWAInstallPrompt";
-import { Icon } from "./components/Icons";
+import { Icon }   from "./components/Icons";
 import "./App.css";
 
 function LeafIcon({ size = 17 }) {
@@ -24,7 +27,6 @@ function LeafIcon({ size = 17 }) {
     </svg>
   );
 }
-
 function WalkIcon({ size = 17 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
@@ -38,25 +40,27 @@ function WalkIcon({ size = 17 }) {
 }
 
 const PAGE_TITLES = {
-  dashboard: "Home",     expenses: "Expenses",
-  savings:   "Savings",  milk:     "Milk Delivery",
-  maid:      "Maid",     periods:  "Health",
-  grocery:   "Grocery",  bills:    "Bills",
-  garden:    "Garden",   walk:     "Walks",
+  dashboard:"Home",    expenses:"Expenses",  savings:"Savings",
+  milk:"Milk",         maid:"Maid",          periods:"Health",
+  grocery:"Grocery",   bills:"Bills",        garden:"Garden",
+  walk:"Walks",        passwords:"Passwords",carwash:"Car Wash",
+  notes:"Notes & Tasks",
 };
 
 const PAGE_ICONS = {
-  dashboard: Icon.LayoutDash, expenses: Icon.Wallet,
-  savings:   Icon.PiggyBank,  milk:     Icon.Milk,
-  maid:      Icon.Broom,      periods:  Icon.Flower,
-  grocery:   Icon.ShoppingCart, bills:  Icon.Bell,
-  garden:    LeafIcon,        walk:     WalkIcon,
+  dashboard:Icon.LayoutDash,  expenses:Icon.Wallet,
+  savings:Icon.PiggyBank,     milk:Icon.Milk,
+  maid:Icon.Broom,            periods:Icon.Flower,
+  grocery:Icon.ShoppingCart,  bills:Icon.Bell,
+  garden:LeafIcon,            walk:WalkIcon,
+  passwords:Icon.Lock,        carwash:Icon.Car,
+  notes:Icon.FileText,
 };
 
 export default function App() {
-  const [activePage, setActivePage]   = useState("dashboard");
+  const [activePage, setActivePage] = useState("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [isMobile, setIsMobile]       = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth <= 768);
@@ -69,11 +73,13 @@ export default function App() {
   }, []);
 
   const pages = {
-    dashboard: <Dashboard />, expenses: <Expenses />,
-    savings:   <Savings />,   milk:     <Milk />,
-    maid:      <Maid />,      periods:  <Periods />,
-    grocery:   <Grocery />,   bills:    <Bills />,
-    garden:    <Garden />,    walk:     <Walk />,
+    dashboard:<Dashboard />,  expenses:<Expenses />,
+    savings:<Savings />,      milk:<Milk />,
+    maid:<Maid />,            periods:<Periods />,
+    grocery:<Grocery />,      bills:<Bills />,
+    garden:<Garden />,        walk:<Walk />,
+    passwords:<Passwords />,  carwash:<CarWash />,
+    notes:<Notes />,
   };
 
   const ActivePageIcon = PAGE_ICONS[activePage] || Icon.LayoutDash;
@@ -88,7 +94,6 @@ export default function App() {
           toggleSidebar={() => setSidebarOpen(o => !o)}
         />
       )}
-
       <main className={`main-content ${isMobile ? "mobile-main" : ""}`}>
         {isMobile && (
           <div className="mobile-topbar">
@@ -105,7 +110,6 @@ export default function App() {
           {pages[activePage]}
         </div>
       </main>
-
       {isMobile && <BottomNav activePage={activePage} setActivePage={setActivePage} />}
       <PWAInstallPrompt />
     </div>

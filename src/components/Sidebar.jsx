@@ -33,6 +33,9 @@ const NAV = [
   { id:"garden",    IconComp:LeafIcon,           label:"Garden",        section:null       },
   { id:"walk",      IconComp:WalkIcon,           label:"Evening Walks", section:null       },
   { id:"periods",   IconComp:Icon.Flower,        label:"Health Tracker",section:"Varsha"  },
+  { id:"passwords", IconComp:Icon.Lock,          label:"Passwords",     section:"More"    },
+  { id:"carwash",   IconComp:Icon.Car,           label:"Car Wash",      section:null       },
+  { id:"notes",     IconComp:Icon.FileText,      label:"Notes & Tasks", section:null       },
 ];
 
 export default function Sidebar({ activePage, setActivePage, isOpen, toggleSidebar }) {
