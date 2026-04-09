@@ -22,6 +22,13 @@ export default function Bills() {
   const [form, setForm]     = useState({ name:"", category:"Electricity", amount:"", dueDate:today(), recurring:false });
   const [toast, setToast]   = useState(null);
 
+  
+  // Lock body scroll when any modal is open
+  useEffect(() => {
+    const anyOpen = !!modal;
+    document.body.style.overflow = anyOpen ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [modal]);
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 3000); };
 
   useEffect(() => {

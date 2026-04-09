@@ -40,6 +40,13 @@ export default function Walk() {
   const [form, setForm]     = useState({ duration: 30, notes: "" });
   const [toast, setToast]   = useState(null);
 
+  
+  // Lock body scroll when any modal is open
+  useEffect(() => {
+    const anyOpen = !!editModal;
+    document.body.style.overflow = anyOpen ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [editModal]);
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 3000); };
 
   const daysInMonth = new Date(year, month + 1, 0).getDate();

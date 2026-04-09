@@ -69,6 +69,13 @@ export default function Periods() {
     startDate: today(), endDate: "", notes: "", status: "ongoing"
   });
 
+  
+  // Lock body scroll when any modal is open
+  useEffect(() => {
+    const anyOpen = !!modal || !!tabletModal;
+    document.body.style.overflow = anyOpen ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [modal, tabletModal]);
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 3000); };
 
   // Load period logs

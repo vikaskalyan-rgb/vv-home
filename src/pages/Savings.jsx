@@ -15,6 +15,13 @@ export default function Savings() {
   const [addAmount, setAddAmount] = useState("");
   const [toast, setToast]       = useState(null);
 
+  
+  // Lock body scroll when any modal is open
+  useEffect(() => {
+    const anyOpen = !!modal || !!addModal;
+    document.body.style.overflow = anyOpen ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [modal, addModal]);
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 3000); };
 
   useEffect(() => {
