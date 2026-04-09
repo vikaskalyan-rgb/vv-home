@@ -462,7 +462,7 @@ body::before {
   border: 1.5px solid var(--warm-200);
   border-radius: var(--radius-sm);
   font-family: 'Nunito', sans-serif;
-  font-size: 0.9rem;
+  font-size: 16px; /* must be 16px+ to prevent iOS auto-zoom */
   color: var(--text-dark);
   background: rgba(255,255,255,0.85);
   transition: all var(--t-fast) var(--ease);
