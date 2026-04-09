@@ -75,7 +75,7 @@ export default function Notes() {
   };
 
   const clearDone = async () => {
-    try { await fetch(`${API_URL}/notes/todos/clear-done`, { method:"DELETE", headers:HDR }); } catch {}
+    try { await fetch(`${API_URL}/notes/todos/done`, { method:"DELETE", headers:HDR }); } catch {}
     setTodos(prev => prev.filter(t => !t.done));
     showToast("Cleared done items");
   };
