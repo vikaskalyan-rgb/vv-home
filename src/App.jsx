@@ -25,7 +25,6 @@ function LeafIcon({ size = 17 }) {
   );
 }
 
-
 function WalkIcon({ size = 17 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
@@ -37,13 +36,13 @@ function WalkIcon({ size = 17 }) {
     </svg>
   );
 }
+
 const PAGE_TITLES = {
   dashboard: "Home",     expenses: "Expenses",
   savings:   "Savings",  milk:     "Milk Delivery",
   maid:      "Maid",     periods:  "Health",
   grocery:   "Grocery",  bills:    "Bills",
-  garden:    "Garden",
-  walk:      "Walks",
+  garden:    "Garden",   walk:     "Walks",
 };
 
 const PAGE_ICONS = {
@@ -51,8 +50,7 @@ const PAGE_ICONS = {
   savings:   Icon.PiggyBank,  milk:     Icon.Milk,
   maid:      Icon.Broom,      periods:  Icon.Flower,
   grocery:   Icon.ShoppingCart, bills:  Icon.Bell,
-  garden:    LeafIcon,
-  walk:      WalkIcon,
+  garden:    LeafIcon,        walk:     WalkIcon,
 };
 
 export default function App() {
@@ -75,8 +73,7 @@ export default function App() {
     savings:   <Savings />,   milk:     <Milk />,
     maid:      <Maid />,      periods:  <Periods />,
     grocery:   <Grocery />,   bills:    <Bills />,
-    garden:    <Garden />,
-    walk:      <Walk />,
+    garden:    <Garden />,    walk:     <Walk />,
   };
 
   const ActivePageIcon = PAGE_ICONS[activePage] || Icon.LayoutDash;

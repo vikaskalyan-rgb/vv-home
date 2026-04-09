@@ -613,57 +613,68 @@ tbody tr:hover td { background: rgba(253,232,240,0.3); }
 /* ===== MODAL ===== */
 .modal-overlay {
   position: fixed;
-  top: 0; left: 0; right: 0;
-  bottom: 68px; /* stops exactly at bottom nav */
-  background: rgba(45,31,40,0.5);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  inset: 0;                  /* covers entire screen including bottom nav */
+  background: #fdf8fa;       /* same as app background — feels native */
   z-index: 9999;
   display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  animation: fadeIn 0.18s ease;
+  flex-direction: column;
+  animation: fadeIn 0.2s ease;
+  overflow: hidden;
 }
 .modal {
-  background: #fff;
-  border-radius: 20px 20px 0 0;
-  padding: 0 1.5rem 1.75rem;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   max-width: 540px;
-  max-height: 92%;
+  margin: 0 auto;
+  overflow: hidden;
+  background: #fdf8fa;
+}
+/* No drag handle — full screen doesn't need it */
+.modal::before { display: none; }
+/* Sticky header with back/close button */
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem 0.75rem;
+  border-bottom: 1px solid var(--warm-100);
+  flex-shrink: 0;
+  background: #fdf8fa;
+}
+/* Scrollable content area */
+.modal-body {
+  flex: 1;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  box-shadow: 0 -8px 40px rgba(45,31,40,0.2);
-  animation: sheetUp 0.3s cubic-bezier(0.34,1.2,0.64,1);
-}
-/* Drag handle */
-.modal::before {
-  content: '';
-  display: block;
-  width: 36px; height: 4px;
-  background: #e0d5d8;
-  border-radius: 2px;
-  margin: 12px auto 8px;
-}
-.modal-header {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 0.5rem 0 1rem;
-  margin-bottom: 0.25rem;
+  padding: 1.25rem;
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 1.5rem);
 }
 .modal-scroll-body {
-  /* no-op wrapper — content flows directly */
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 1.25rem;
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 1.5rem);
 }
 .modal-title {
   font-family: 'Bodoni Moda', serif;
-  font-size: 1.2rem; color: var(--text-dark);
+  font-size: 1.2rem;
+  color: var(--text-dark);
   font-weight: 400;
 }
 .modal-close {
-  background: var(--warm-100); border: none;
-  width: 30px; height: 30px; border-radius: 50%;
-  cursor: pointer; color: var(--text-soft);
-  display: flex; align-items: center; justify-content: center;
-  transition: all var(--t-fast) var(--ease); font-size: 0.85rem;
+  background: var(--warm-100);
+  border: none;
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  cursor: pointer;
+  color: var(--text-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
   flex-shrink: 0;
 }
 .modal-close:hover { background: var(--blush-50); color: var(--blush-500); }
@@ -861,19 +872,4 @@ tbody tr:hover td { background: rgba(253,232,240,0.3); }
     padding: 0;
     margin-bottom: 1.25rem;
   }
-}
-
-@media (min-width: 769px) {
-  .modal-overlay {
-    top: 0; left: 0; right: 0; bottom: 0; /* full screen on desktop */
-    align-items: center;
-    padding: 1rem;
-  }
-  .modal {
-    border-radius: 20px;
-    max-height: 85vh;
-  }
-  .modal::before { display: none; }
-  .modal-header { border-bottom: 1px solid #f5eff2; }
-  .modal-scroll-body { padding-bottom: 1.5rem; }
 }

@@ -219,8 +219,8 @@ export default function Expenses() {
 
       {/* Add Expense Modal */}
       {modal && (
-        <div className="modal-overlay" onClick={()=>setModal(false)}>
-          <div className="modal" onClick={e=>e.stopPropagation()}>
+        <div className="modal-overlay">
+          <div className="modal">
             <div className="modal-header">
               <div className="modal-title">Add Expense</div>
               <button className="modal-close" onClick={()=>setModal(false)}>✕</button>
@@ -263,8 +263,8 @@ export default function Expenses() {
 
       {/* Income Modal */}
       {incomeModal && (
-        <div className="modal-overlay" onClick={()=>setIncomeModal(false)}>
-          <div className="modal" onClick={e=>e.stopPropagation()}>
+        <div className="modal-overlay">
+          <div className="modal">
             <div className="modal-header">
               <div className="modal-title">Log Income</div>
               <button className="modal-close" onClick={()=>setIncomeModal(false)}>✕</button>

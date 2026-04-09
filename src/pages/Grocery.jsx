@@ -15,7 +15,6 @@ export default function Grocery() {
 
   const showToast=(msg)=>{ setToast(msg); setTimeout(()=>setToast(null),3000); };
 
-
   useEffect(()=>{
     fetch(`${API_URL}/grocery`,{headers:HDR}).then(r=>r.ok?r.json():[]).then(d=>{ if(Array.isArray(d)) setItems(d); }).catch(()=>{}).finally(()=>setLoading(false));
   },[]);
@@ -75,39 +74,42 @@ export default function Grocery() {
         </>
       )}
 
+      {/* FULL SCREEN MODAL */}
       {modal && (
-        <div className="modal-overlay" onClick={()=>setModal(false)}>
-          <div className="modal" onClick={e=>e.stopPropagation()}>
+        <div className="modal-overlay">
+          <div className="modal">
             <div className="modal-header">
               <div className="modal-title">Add to Grocery</div>
               <button className="modal-close" onClick={()=>setModal(false)}>✕</button>
             </div>
-            <div className="form-group">
-              <label className="form-label">Item Name</label>
-              <input className="form-input" value={form.name} onChange={e=>setForm(p=>({...p,name:e.target.value}))} placeholder="What do you need?" autoFocus/>
-            </div>
-            <div className="form-row">
+            <div className="modal-body">
               <div className="form-group">
-                <label className="form-label">Category</label>
-                <select className="form-select" value={form.category} onChange={e=>setForm(p=>({...p,category:e.target.value}))}>
-                  {CATEGORIES.map(c=><option key={c}>{c}</option>)}
-                </select>
+                <label className="form-label">Item Name</label>
+                <input className="form-input" value={form.name} onChange={e=>setForm(p=>({...p,name:e.target.value}))} placeholder="What do you need?" autoFocus/>
+              </div>
+              <div className="form-row">
+                <div className="form-group">
+                  <label className="form-label">Category</label>
+                  <select className="form-select" value={form.category} onChange={e=>setForm(p=>({...p,category:e.target.value}))}>
+                    {CATEGORIES.map(c=><option key={c}>{c}</option>)}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Quantity</label>
+                  <input className="form-input" value={form.qty} onChange={e=>setForm(p=>({...p,qty:e.target.value}))} placeholder="500g, 2 pcs..."/>
+                </div>
               </div>
               <div className="form-group">
-                <label className="form-label">Quantity</label>
-                <input className="form-input" value={form.qty} onChange={e=>setForm(p=>({...p,qty:e.target.value}))} placeholder="500g, 2 pcs..."/>
+                <label className="form-label">Added by</label>
+                <div className="flex gap-sm">
+                  <button className={`chip ${form.addedBy==="Vikas"?"selected":""}`} onClick={()=>setForm(p=>({...p,addedBy:"Vikas"}))}>Vikas</button>
+                  <button className={`chip ${form.addedBy==="Varsha"?"selected":""}`} onClick={()=>setForm(p=>({...p,addedBy:"Varsha"}))}>Varsha</button>
+                </div>
               </div>
-            </div>
-            <div className="form-group">
-              <label className="form-label">Added by</label>
-              <div className="flex gap-sm">
-                <button className={`chip ${form.addedBy==="Vikas"?"selected":""}`} onClick={()=>setForm(p=>({...p,addedBy:"Vikas"}))}>Vikas</button>
-                <button className={`chip ${form.addedBy==="Varsha"?"selected":""}`} onClick={()=>setForm(p=>({...p,addedBy:"Varsha"}))}>Varsha</button>
+              <div className="flex gap-sm" style={{justifyContent:"flex-end",marginTop:"1rem"}}>
+                <button className="btn btn-ghost" onClick={()=>setModal(false)}>Cancel</button>
+                <button className="btn btn-primary" onClick={add}>Add Item</button>
               </div>
-            </div>
-            <div className="flex gap-sm" style={{justifyContent:"flex-end",marginTop:"0.5rem"}}>
-              <button className="btn btn-ghost" onClick={()=>setModal(false)}>Cancel</button>
-              <button className="btn btn-primary" onClick={add}>Add Item</button>
             </div>
           </div>
         </div>
