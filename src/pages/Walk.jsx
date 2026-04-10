@@ -39,14 +39,6 @@ export default function Walk() {
   const [editModal, setEditModal] = useState(null);
   const [form, setForm]     = useState({ duration: 30, notes: "" });
   const [toast, setToast]   = useState(null);
-
-  
-  // Lock body scroll when any modal is open
-  useEffect(() => {
-    const anyOpen = !!editModal;
-    document.body.style.overflow = anyOpen ? 'hidden' : '';
-    return () => { document.body.style.overflow = ''; };
-  }, [editModal]);
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 3000); };
 
   const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -348,8 +340,8 @@ export default function Walk() {
 
       {/* Edit Modal */}
       {editModal && (
-        <div className="modal-overlay" onClick={() => setEditModal(null)}>
-          <div className="modal" onClick={e => e.stopPropagation()}>
+        <div className="modal-overlay">
+          <div className="modal">
             <div className="modal-header">
               <div className="modal-title">
                 <WalkIcon size={16} style={{ marginRight:6, color:"var(--sage-deep)" }} />
@@ -357,44 +349,42 @@ export default function Walk() {
               </div>
               <button className="modal-close" onClick={() => setEditModal(null)}>✕</button>
             </div>
-
-            <div className="form-group">
-              <label className="form-label">Duration (minutes)</label>
-              <div className="flex gap-sm items-center">
-                <button className="btn btn-ghost btn-sm" style={{ fontSize:"1.2rem", padding:"0.3rem 0.8rem" }}
-                  onClick={() => setForm(p => ({ ...p, duration: Math.max(5, p.duration - 5) }))}>−</button>
-                <span style={{ fontSize:"1.6rem", fontFamily:"'Bodoni Moda',serif", minWidth:48, textAlign:"center", fontWeight:600, color:"var(--sage-deep)" }}>
-                  {form.duration}
-                </span>
-                <button className="btn btn-ghost btn-sm" style={{ fontSize:"1.2rem", padding:"0.3rem 0.8rem" }}
-                  onClick={() => setForm(p => ({ ...p, duration: Math.min(120, p.duration + 5) }))}>+</button>
-                <span className="text-sm text-soft">min</span>
+            <div className="modal-body">
+              <div className="form-group">
+                <label className="form-label">Duration (minutes)</label>
+                <div className="flex gap-sm items-center">
+                  <button className="btn btn-ghost btn-sm" style={{ fontSize:"1.2rem", padding:"0.3rem 0.8rem" }}
+                    onClick={() => setForm(p => ({ ...p, duration: Math.max(5, p.duration - 5) }))}>−</button>
+                  <span style={{ fontSize:"1.6rem", fontFamily:"'Bodoni Moda',serif", minWidth:48, textAlign:"center", fontWeight:600, color:"var(--sage-deep)" }}>
+                    {form.duration}
+                  </span>
+                  <button className="btn btn-ghost btn-sm" style={{ fontSize:"1.2rem", padding:"0.3rem 0.8rem" }}
+                    onClick={() => setForm(p => ({ ...p, duration: Math.min(120, p.duration + 5) }))}>+</button>
+                  <span className="text-sm text-soft">min</span>
+                </div>
+                <div className="chip-group mt-sm">
+                  {[15, 20, 30, 45, 60].map(m => (
+                    <button key={m} className={`chip ${form.duration === m ? "selected" : ""}`}
+                      onClick={() => setForm(p => ({ ...p, duration: m }))}>
+                      {m}m
+                    </button>
+                  ))}
+                </div>
               </div>
-              {/* Quick select */}
-              <div className="chip-group mt-sm">
-                {[15, 20, 30, 45, 60].map(m => (
-                  <button key={m} className={`chip ${form.duration === m ? "selected" : ""}`}
-                    onClick={() => setForm(p => ({ ...p, duration: m }))}>
-                    {m}m
-                  </button>
-                ))}
+              <div className="form-group">
+                <label className="form-label">Notes (optional)</label>
+                <input className="form-input" value={form.notes}
+                  onChange={e => setForm(p => ({ ...p, notes: e.target.value }))}
+                  placeholder="e.g. 2 rounds, rainy day..." />
               </div>
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">Notes (optional)</label>
-              <input className="form-input" value={form.notes}
-                onChange={e => setForm(p => ({ ...p, notes: e.target.value }))}
-                placeholder="e.g. 2 rounds, rainy day..." />
-            </div>
-
-            <div className="flex gap-sm" style={{ justifyContent:"space-between", marginTop:"0.5rem" }}>
-              <button className="btn btn-danger btn-sm" onClick={() => unmarkDay(editModal)}>
-                <Icon.X size={14} /> Unmark
-              </button>
-              <div className="flex gap-sm">
-                <button className="btn btn-ghost" onClick={() => setEditModal(null)}>Cancel</button>
-                <button className="btn btn-primary" onClick={saveEdit}>Save</button>
+              <div className="flex gap-sm" style={{ justifyContent:"space-between", marginTop:"0.5rem" }}>
+                <button className="btn btn-danger btn-sm" onClick={() => unmarkDay(editModal)}>
+                  <Icon.X size={14} /> Unmark
+                </button>
+                <div className="flex gap-sm">
+                  <button className="btn btn-ghost" onClick={() => setEditModal(null)}>Cancel</button>
+                  <button className="btn btn-primary" onClick={saveEdit}>Save</button>
+                </div>
               </div>
             </div>
           </div>

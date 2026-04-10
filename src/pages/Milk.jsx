@@ -154,9 +154,14 @@ export default function Milk() {
                 <button key={day}
                   className={`cal-day ${log ? (log.delivered ? "delivered" : "not-delivered") : ""} ${isToday ? "today" : ""}`}
                   onClick={() => tap(day)}
-                  style={{ position: "relative", userSelect: "none" }}>
-                  {day}
-                  {log && <span style={{ position: "absolute", top: 1, right: 1, fontSize: "0.45rem" }}>✏️</span>}
+                  style={{ position: "relative", userSelect: "none", flexDirection: "column", display: "flex", alignItems: "center", justifyContent: "center", gap: 0 }}>
+                  <span>{day}</span>
+                  {log?.delivered && log.packets > settings.defaultPackets && (
+                    <span style={{ fontSize: "0.55rem", fontWeight: 700, color: log.delivered ? "rgba(255,255,255,0.9)" : "var(--blush-500)", lineHeight: 1, marginTop: 1 }}>
+                      {log.packets}p
+                    </span>
+                  )}
+                  {log && <span style={{ position: "absolute", top: 1, right: 1, fontSize: "0.4rem", opacity: 0.7 }}>✏️</span>}
                 </button>
               );
             })}
