@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { Icon } from "../components/Icons";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
@@ -60,7 +60,7 @@ export default function Dashboard() {
   const [dateTo, setDateTo]     = useState(today());
   const [showFilters, setShowFilters] = useState(false);
 
-  const load = useCallback((from, to) => {
+  const load = (from, to) => {
     setLoading(true);
     fetch(`${API_URL}/dashboard?from=${from}&to=${to}`, {
       headers: { "Content-Type": "application/json" }
@@ -75,9 +75,14 @@ export default function Dashboard() {
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, []);
+  };
 
-  useEffect(() => { load(dateFrom, dateTo); }, []);
+  useEffect(() => {
+    const [from, to] = getPresetDates("month");
+    setDateFrom(from);
+    setDateTo(to);
+    load(from, to);
+  }, []);
 
   const applyPreset = (key) => {
     setPreset(key);
