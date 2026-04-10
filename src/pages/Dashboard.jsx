@@ -111,9 +111,6 @@ export default function Dashboard() {
     <div>
       {/* Header */}
       <div className="page-header">
-        <h1 className="page-title">
-          Good {greeting()}, <em style={{ color:"var(--blush-500)" }}>Vikas & Varsha</em>
-        </h1>
         <p className="page-subtitle">{fmtRange()} · Family Overview</p>
       </div>
 

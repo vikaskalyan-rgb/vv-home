@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import Home       from "./pages/Home";
 import Dashboard  from "./pages/Dashboard";
 import Expenses   from "./pages/Expenses";
 import Milk       from "./pages/Milk";
@@ -12,13 +13,21 @@ import Walk       from "./pages/Walk";
 import Passwords  from "./pages/Passwords";
 import CarWash    from "./pages/CarWash";
 import Notes      from "./pages/Notes";
-import Sidebar    from "./components/Sidebar";
-import BottomNav  from "./components/BottomNav";
 import PWAInstallPrompt from "./components/PWAInstallPrompt";
 import { Icon }   from "./components/Icons";
 import "./App.css";
 
-function LeafIcon({ size = 17 }) {
+const PAGE_TITLES = {
+  dashboard: "Dashboard",   expenses:  "Expenses",
+  savings:   "Savings",     milk:      "Milk Delivery",
+  maid:      "Maid",        periods:   "Health",
+  grocery:   "Grocery",     bills:     "Bills",
+  garden:    "Garden",      walk:      "Walks",
+  passwords: "Passwords",   carwash:   "Car Wash",
+  notes:     "Notes & Tasks",
+};
+
+function LeafIcon({ size = 18 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
       stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
@@ -27,7 +36,7 @@ function LeafIcon({ size = 17 }) {
     </svg>
   );
 }
-function WalkIcon({ size = 17 }) {
+function WalkIcon({ size = 18 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
       stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
@@ -39,78 +48,101 @@ function WalkIcon({ size = 17 }) {
   );
 }
 
-const PAGE_TITLES = {
-  dashboard:"Home",    expenses:"Expenses",  savings:"Savings",
-  milk:"Milk",         maid:"Maid",          periods:"Health",
-  grocery:"Grocery",   bills:"Bills",        garden:"Garden",
-  walk:"Walks",        passwords:"Passwords",carwash:"Car Wash",
-  notes:"Notes & Tasks",
-};
-
 const PAGE_ICONS = {
-  dashboard:Icon.LayoutDash,  expenses:Icon.Wallet,
-  savings:Icon.PiggyBank,     milk:Icon.Milk,
-  maid:Icon.Broom,            periods:Icon.Flower,
-  grocery:Icon.ShoppingCart,  bills:Icon.Bell,
-  garden:LeafIcon,            walk:WalkIcon,
-  passwords:Icon.Lock,        carwash:Icon.Car,
-  notes:Icon.FileText,
+  dashboard: Icon.LayoutDash,  expenses: Icon.Wallet,
+  savings:   Icon.PiggyBank,   milk:     Icon.Milk,
+  maid:      Icon.Broom,       periods:  Icon.Flower,
+  grocery:   Icon.ShoppingCart,bills:    Icon.Bell,
+  garden:    LeafIcon,         walk:     WalkIcon,
+  passwords: Icon.Lock,        carwash:  Icon.Car,
+  notes:     Icon.FileText,
 };
 
 export default function App() {
-  const [activePage, setActivePage] = useState("dashboard");
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [isMobile, setIsMobile] = useState(false);
+  const [activePage, setActivePage] = useState("home");
 
   useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth <= 768);
-    check();
-    window.addEventListener("resize", check);
     const params = new URLSearchParams(window.location.search);
-    const page = params.get("page");
-    if (page && PAGE_TITLES[page]) setActivePage(page);
-    return () => window.removeEventListener("resize", check);
+    const page   = params.get("page");
+    if (page && (PAGE_TITLES[page] || page === "home")) setActivePage(page);
   }, []);
 
+  const isHome = activePage === "home";
+  const PageIcon = PAGE_ICONS[activePage];
+
   const pages = {
-    dashboard:<Dashboard />,  expenses:<Expenses />,
-    savings:<Savings />,      milk:<Milk />,
-    maid:<Maid />,            periods:<Periods />,
-    grocery:<Grocery />,      bills:<Bills />,
-    garden:<Garden />,        walk:<Walk />,
-    passwords:<Passwords />,  carwash:<CarWash />,
-    notes:<Notes />,
+    home:      <Home setActivePage={setActivePage} />,
+    dashboard: <Dashboard />,
+    expenses:  <Expenses />,
+    savings:   <Savings />,
+    milk:      <Milk />,
+    maid:      <Maid />,
+    periods:   <Periods />,
+    grocery:   <Grocery />,
+    bills:     <Bills />,
+    garden:    <Garden />,
+    walk:      <Walk />,
+    passwords: <Passwords />,
+    carwash:   <CarWash />,
+    notes:     <Notes />,
   };
 
-  const ActivePageIcon = PAGE_ICONS[activePage] || Icon.LayoutDash;
-
   return (
-    <div className={`app-shell ${sidebarOpen ? "sidebar-open" : "sidebar-closed"} ${isMobile ? "is-mobile" : ""}`}>
-      {!isMobile && (
-        <Sidebar
-          activePage={activePage}
-          setActivePage={setActivePage}
-          isOpen={sidebarOpen}
-          toggleSidebar={() => setSidebarOpen(o => !o)}
-        />
-      )}
-      <main className={`main-content ${isMobile ? "mobile-main" : ""}`}>
-        {isMobile && (
-          <div className="mobile-topbar">
-            <div className="mobile-logo">
-              <span style={{ fontFamily:"'Italiana',serif", fontSize:"1rem", color:"white", letterSpacing:"0.5px" }}>VV</span>
-            </div>
-            <div style={{ display:"flex", alignItems:"center", gap:"0.5rem", flex:1 }}>
-              <ActivePageIcon size={16} style={{ color:"var(--blush-400)", flexShrink:0 }} />
-              <span className="mobile-page-title">{PAGE_TITLES[activePage]}</span>
-            </div>
+    <div style={{ minHeight: "100dvh", background: "var(--warm-50)", display: "flex", flexDirection: "column" }}>
+      {/* Top bar */}
+      <div style={{
+        position: "sticky", top: 0, zIndex: 100,
+        background: "rgba(253,248,250,0.95)",
+        backdropFilter: "blur(12px)",
+        borderBottom: "1px solid rgba(240,220,228,0.6)",
+        padding: "0.75rem 1.25rem",
+        display: "flex", alignItems: "center", gap: "0.75rem",
+        minHeight: 56,
+      }}>
+        {/* Back button or logo */}
+        {isHome ? (
+          <div style={{
+            width: 36, height: 36, borderRadius: "50%",
+            background: "linear-gradient(135deg, var(--blush-400), var(--mauve-deep))",
+            display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0
+          }}>
+            <span style={{ fontFamily: "'Italiana',serif", fontSize: "0.95rem", color: "white" }}>VV</span>
           </div>
+        ) : (
+          <button onClick={() => setActivePage("home")}
+            style={{
+              width: 36, height: 36, borderRadius: "50%",
+              background: "var(--warm-100)", border: "none",
+              cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
+              flexShrink: 0, color: "var(--text-soft)",
+              transition: "background 0.15s"
+            }}>
+            <Icon.ChevronLeft size={20} />
+          </button>
         )}
-        <div className={`page-wrapper ${isMobile ? "mobile-page-wrapper" : ""}`}>
-          {pages[activePage]}
+
+        {/* Title */}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          {isHome ? (
+            <span style={{ fontFamily: "'Italiana',serif", fontSize: "1.15rem", color: "var(--text-dark)", letterSpacing: "0.5px" }}>
+              VV Home
+            </span>
+          ) : (
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+              {PageIcon && <PageIcon size={16} style={{ color: "var(--blush-400)", flexShrink: 0 }} />}
+              <span style={{ fontFamily: "'Nunito',sans-serif", fontWeight: 700, fontSize: "1rem", color: "var(--text-dark)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {PAGE_TITLES[activePage]}
+              </span>
+            </div>
+          )}
         </div>
-      </main>
-      {isMobile && <BottomNav activePage={activePage} setActivePage={setActivePage} />}
+      </div>
+
+      {/* Page content */}
+      <div style={{ flex: 1, overflowY: "auto", padding: isHome ? "0" : "1.25rem 1rem 2rem" }}>
+        {pages[activePage] || pages["home"]}
+      </div>
+
       <PWAInstallPrompt />
     </div>
   );
