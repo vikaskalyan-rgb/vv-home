@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Home       from "./pages/Home";
 import Dashboard  from "./pages/Dashboard";
 import Expenses   from "./pages/Expenses";
@@ -60,12 +60,32 @@ const PAGE_ICONS = {
 
 export default function App() {
   const [activePage, setActivePage] = useState("home");
+  const touchStartX = useRef(null);
+  const touchStartY = useRef(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const page   = params.get("page");
     if (page && (PAGE_TITLES[page] || page === "home")) setActivePage(page);
   }, []);
+
+  // Swipe right to go back (like iOS)
+  const handleTouchStart = (e) => {
+    touchStartX.current = e.touches[0].clientX;
+    touchStartY.current = e.touches[0].clientY;
+  };
+
+  const handleTouchEnd = (e) => {
+    if (touchStartX.current === null) return;
+    const dx = e.changedTouches[0].clientX - touchStartX.current;
+    const dy = Math.abs(e.changedTouches[0].clientY - touchStartY.current);
+    // Swipe right: dx > 60px, horizontal (dy < 80px), starts from left edge (< 40px)
+    if (dx > 60 && dy < 80 && touchStartX.current < 40 && activePage !== "home") {
+      setActivePage("home");
+    }
+    touchStartX.current = null;
+    touchStartY.current = null;
+  };
 
   const isHome = activePage === "home";
   const PageIcon = PAGE_ICONS[activePage];
@@ -88,7 +108,11 @@ export default function App() {
   };
 
   return (
-    <div style={{ minHeight: "100dvh", background: "var(--warm-50)", display: "flex", flexDirection: "column" }}>
+    <div
+      style={{ minHeight: "100dvh", background: "var(--warm-50)", display: "flex", flexDirection: "column" }}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+    >
       {/* Top bar */}
       <div style={{
         position: "sticky", top: 0, zIndex: 100,
