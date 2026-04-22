@@ -164,7 +164,7 @@ function CardVisual({ card, revealed, onRevealClick, isSelected, onClick }) {
 }
 
 // ── PIN MODAL ─────────────────────────────────────────────────
-function PinModal({ onSuccess, onClose }) {
+function PinModal({ onSuccess, onClose, title="Enter PIN", subtitle="Enter your 8-digit PIN to continue" }) {
   const [pin, setPin]     = useState("");
   const [error, setError] = useState(false);
   const [shake, setShake] = useState(false);
@@ -185,12 +185,12 @@ function PinModal({ onSuccess, onClose }) {
     <div className="modal-overlay">
       <div className="modal" style={{ maxWidth:320 }}>
         <div className="modal-header">
-          <div className="modal-title">🔐 Enter PIN to Reveal</div>
+          <div className="modal-title">🔐 {title}</div>
           <button className="modal-close" onClick={onClose}>✕</button>
         </div>
         <div className="modal-body" style={{ textAlign:"center" }}>
           <p style={{ fontSize:"0.85rem",color:"var(--text-soft)",marginBottom:"1.5rem" }}>
-            Enter your 8-digit PIN to reveal card details
+            {subtitle}
           </p>
           <div style={{ display:"flex",gap:"0.6rem",justifyContent:"center",marginBottom:"1.5rem",
             animation: shake?"shake 0.5s ease":"none" }}>
@@ -557,7 +557,7 @@ export default function Cards() {
   const [loading, setLoading]       = useState(true);
   const [selected, setSelected]     = useState(null);
   const [revealed, setRevealed]     = useState({});
-  const [showPin, setShowPin]       = useState(null);
+  const [pinContext, setPinContext]  = useState(null); // { cardId, action: "reveal"|"edit"|"delete", card }
   const [modal, setModal]           = useState(false);
   const [editCard, setEditCard]     = useState(null);
   const [filterOwner, setFilterOwner] = useState("all");
@@ -604,7 +604,7 @@ export default function Cards() {
 
   const handleReveal = (cardId) => {
     if (revealed[cardId]) setRevealed(p=>({...p,[cardId]:false}));
-    else setShowPin(cardId);
+    else setPinContext({ cardId, action:"reveal" });
   };
 
   // Filter
@@ -712,26 +712,46 @@ export default function Cards() {
                 cards={getCards(owner,"Credit")}
                 revealed={revealed} onReveal={handleReveal}
                 selected={selected} onSelect={setSelected}
-                onEdit={c=>{ setEditCard(c); setModal(true); }}
-                onDelete={deleteCard}
+                onEdit={c=>{ setPinContext({ cardId:c.id, action:"edit", card:c }); }}
+                onDelete={id=>{ setPinContext({ cardId:id, action:"delete" }); }}
               />
               <CardSection
                 title="Debit Cards" icon="🏧"
                 cards={getCards(owner,"Debit")}
                 revealed={revealed} onReveal={handleReveal}
                 selected={selected} onSelect={setSelected}
-                onEdit={c=>{ setEditCard(c); setModal(true); }}
-                onDelete={deleteCard}
+                onEdit={c=>{ setPinContext({ cardId:c.id, action:"edit", card:c }); }}
+                onDelete={id=>{ setPinContext({ cardId:id, action:"delete" }); }}
               />
             </div>
           ))}
         </>
       )}
 
-      {showPin && (
+      {pinContext && (
         <PinModal
-          onSuccess={()=>{ setRevealed(p=>({...p,[showPin]:true})); setShowPin(null); }}
-          onClose={()=>setShowPin(null)}
+          title={
+            pinContext.action==="reveal" ? "Reveal Card Details" :
+            pinContext.action==="edit"   ? "Authenticate to Edit" :
+                                          "Authenticate to Delete"
+          }
+          subtitle={
+            pinContext.action==="reveal" ? "Enter your 8-digit PIN to reveal card number and dates" :
+            pinContext.action==="edit"   ? "Enter your 8-digit PIN to edit this card" :
+                                          "Enter your 8-digit PIN to delete this card"
+          }
+          onSuccess={()=>{
+            if (pinContext.action==="reveal") {
+              setRevealed(p=>({...p,[pinContext.cardId]:true}));
+            } else if (pinContext.action==="edit") {
+              setEditCard(pinContext.card);
+              setModal(true);
+            } else if (pinContext.action==="delete") {
+              deleteCard(pinContext.cardId);
+            }
+            setPinContext(null);
+          }}
+          onClose={()=>setPinContext(null)}
         />
       )}
 
