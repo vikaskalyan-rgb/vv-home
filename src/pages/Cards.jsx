@@ -4,7 +4,7 @@ const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
 const HDR = { "Content-Type": "application/json" };
 
 // ── CONSTANTS ──────────────────────────────────────────────────
-const UNLOCK_PIN = "20042025"; // ← CHANGE THIS PIN
+const UNLOCK_PIN = "11021209"; // ← CHANGE THIS PIN
 
 const NETWORKS = ["Visa", "Mastercard", "RuPay", "Amex"];
 const OWNERS   = ["Vikas", "Varsha"];
