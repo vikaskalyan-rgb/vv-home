@@ -59,8 +59,9 @@ const SECTIONS = [
     color: "#8a6520",
     bg: "rgba(138,101,32,0.06)",
     items: [
-      { id:"notes",     label:"Notes",     Icon: Icon.FileText, color:"#7a5510", bg:"rgba(138,101,32,0.1)"  },
-      { id:"passwords", label:"Passwords", Icon: Icon.Lock,     color:"#6a4500", bg:"rgba(106,69,0,0.1)"    },
+      { id:"notes",     label:"Notes",     Icon: Icon.FileText,   color:"#7a5510", bg:"rgba(138,101,32,0.1)"  },
+      { id:"passwords", label:"Passwords", Icon: Icon.Lock,       color:"#6a4500", bg:"rgba(106,69,0,0.1)"    },
+      { id:"cards",     label:"My Cards",  Icon: Icon.CreditCard, color:"#1a6b4a", bg:"rgba(26,107,74,0.1)"   },
     ]
   },
 ];

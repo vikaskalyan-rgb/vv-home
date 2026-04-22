@@ -13,6 +13,7 @@ import Walk       from "./pages/Walk";
 import Passwords  from "./pages/Passwords";
 import CarWash    from "./pages/CarWash";
 import Notes      from "./pages/Notes";
+import Cards      from "./pages/Cards";
 import PWAInstallPrompt from "./components/PWAInstallPrompt";
 import { Icon }   from "./components/Icons";
 import "./App.css";
@@ -24,7 +25,9 @@ const PAGE_TITLES = {
   grocery:   "Grocery",     bills:     "Bills",
   garden:    "Garden",      walk:      "Walks",
   passwords: "Passwords",   carwash:   "Car Wash",
+  cards:     "My Cards",
   notes:     "Notes & Tasks",
+  cards:     "Card Wallet",
 };
 
 function LeafIcon({ size = 18 }) {
@@ -55,6 +58,7 @@ const PAGE_ICONS = {
   grocery:   Icon.ShoppingCart,bills:    Icon.Bell,
   garden:    LeafIcon,         walk:     WalkIcon,
   passwords: Icon.Lock,        carwash:  Icon.Car,
+  cards:     Icon.CreditCard,
   notes:     Icon.FileText,
 };
 
@@ -105,6 +109,7 @@ export default function App() {
     passwords: <Passwords />,
     carwash:   <CarWash />,
     notes:     <Notes />,
+    cards:     <Cards />,
   };
 
   return (
