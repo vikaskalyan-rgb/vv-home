@@ -64,6 +64,14 @@ const SECTIONS = [
       { id:"cards",     label:"My Cards",  Icon: Icon.CreditCard, color:"#1a6b4a", bg:"rgba(26,107,74,0.1)"   },
     ]
   },
+  {
+    title: "Memories",
+    color: "#7b2252",
+    bg: "rgba(123,34,82,0.06)",
+    items: [
+      { id:"album", label:"Our Album", Icon: Icon.Camera, color:"#7b2252", bg:"rgba(123,34,82,0.12)" },
+    ]
+  },
 ];
 
 export default function Home({ setActivePage }) {
