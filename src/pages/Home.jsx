@@ -65,7 +65,7 @@ const SECTIONS = [
     ]
   },
   {
-    title: "Memories",
+    title: "Wander",
     color: "#7b2252",
     bg: "rgba(123,34,82,0.06)",
     items: [
