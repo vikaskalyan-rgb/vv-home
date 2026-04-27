@@ -59,17 +59,10 @@ const SECTIONS = [
     color: "#8a6520",
     bg: "rgba(138,101,32,0.06)",
     items: [
+      { id:"travel", label:"Our Travels",  Icon: Icon.Plane,  color:"#1a3a2a", bg:"rgba(26,58,42,0.1)"   },
       { id:"notes",     label:"Notes",     Icon: Icon.FileText,   color:"#7a5510", bg:"rgba(138,101,32,0.1)"  },
       { id:"passwords", label:"Passwords", Icon: Icon.Lock,       color:"#6a4500", bg:"rgba(106,69,0,0.1)"    },
       { id:"cards",     label:"My Cards",  Icon: Icon.CreditCard, color:"#1a6b4a", bg:"rgba(26,107,74,0.1)"   },
-    ]
-  },
-  {
-    title: "Wander",
-    color: "#7b2252",
-    bg: "rgba(123,34,82,0.06)",
-    items: [
-      { id:"travel", label:"Our Travels",  Icon: Icon.Plane,  color:"#1a3a2a", bg:"rgba(26,58,42,0.1)"   },
     ]
   },
 ];
