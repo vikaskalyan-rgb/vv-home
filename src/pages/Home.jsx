@@ -69,7 +69,8 @@ const SECTIONS = [
     color: "#7b2252",
     bg: "rgba(123,34,82,0.06)",
     items: [
-      { id:"album", label:"Photo Albums", Icon: Icon.Camera, color:"#7b2252", bg:"rgba(123,34,82,0.12)" },
+      { id:"album",  label:"Our Album",    Icon: Icon.Camera, color:"#7b2252", bg:"rgba(123,34,82,0.12)" },
+      { id:"travel", label:"Our Travels",  Icon: Icon.Plane,  color:"#1a3a2a", bg:"rgba(26,58,42,0.1)"   },
     ]
   },
 ];
