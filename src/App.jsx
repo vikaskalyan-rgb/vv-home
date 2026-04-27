@@ -14,7 +14,6 @@ import Passwords  from "./pages/Passwords";
 import CarWash    from "./pages/CarWash";
 import Notes      from "./pages/Notes";
 import Cards      from "./pages/Cards";
-import Album      from "./pages/Album";
 import Travel     from "./pages/Travel";
 import PWAInstallPrompt from "./components/PWAInstallPrompt";
 import { Icon }   from "./components/Icons";
@@ -30,7 +29,6 @@ const PAGE_TITLES = {
   cards:     "My Cards",
   notes:     "Notes & Tasks",
   cards:     "Card Wallet",
-  album:     "Our Album",
   travel:    "Our Travels",
 };
 
@@ -63,7 +61,6 @@ const PAGE_ICONS = {
   garden:    LeafIcon,         walk:     WalkIcon,
   passwords: Icon.Lock,        carwash:  Icon.Car,
   cards:     Icon.CreditCard,
-  album:     Icon.Camera,
   travel:    Icon.Plane,
   notes:     Icon.FileText,
 };
@@ -116,7 +113,6 @@ export default function App() {
     carwash:   <CarWash />,
     notes:     <Notes />,
     cards:     <Cards />,
-    album:     <Album />,
     travel:    <Travel />,
   };
 
