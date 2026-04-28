@@ -336,7 +336,7 @@ function ItineraryTab({ days, activities, onToggle }) {
               <div style={{ width:40,height:40,borderRadius:12,flexShrink:0,
                 background:`linear-gradient(135deg,#1a3a2a,#2d6a4f)`,
                 display:"flex",alignItems:"center",justifyContent:"center",
-                fontFamily:"'Italiana',serif",fontSize:"1.1rem",color:"white" }}>
+                fontFamily:"'Nunito',sans-serif",fontSize:"1rem",fontWeight:800,color:"white" }}>
                 {day.dayNumber}
               </div>
               <div style={{ flex:1 }}>
@@ -395,10 +395,10 @@ function ItineraryTab({ days, activities, onToggle }) {
                         {a.completed?"✓":""}
                       </div>
                       <div style={{ flex:1 }}>
-                        <div style={{ fontSize:"0.85rem",fontWeight:600,
-                          color:a.completed?"var(--text-muted)":"var(--text-dark)",
+                        <div style={{ fontSize:"0.88rem",fontWeight:700,
+                          color:a.completed?"#aaa":"#1a1a1a",
                           textDecoration:a.completed?"line-through":"none" }}>{a.title}</div>
-                        {a.description && <div style={{ fontSize:"0.72rem",color:"var(--text-muted)",marginTop:1 }}>{a.description}</div>}
+                        {a.description && <div style={{ fontSize:"0.75rem",color:a.completed?"#bbb":"#555",marginTop:2,lineHeight:1.4 }}>{a.description}</div>}
                       </div>
                       {a.timeSlot && (
                         <span style={{ fontSize:"0.65rem",color:"var(--text-muted)",
@@ -424,7 +424,8 @@ function ExpensesTab({ trip, expenses, days, rate, onAdd, onDelete }) {
   const [modal, setModal] = useState(false);
   const [form, setForm]   = useState({
     tripId: trip.id, dayNumber:"", person:"Vikas",
-    description:"", amountVnd:"", category:"Food & Dining",
+    description:"", amountVnd:"", amountInrInput:"",
+    inputCurrency:"VND", category:"Food & Dining",
     date: new Date().toISOString().split("T")[0],
     exchangeRate: rate || 347
   });
@@ -433,8 +434,7 @@ function ExpensesTab({ trip, expenses, days, rate, onAdd, onDelete }) {
   const vikasTotal = expenses?.filter(e=>e.person==="Vikas").reduce((s,e)=>s+Number(e.amountInr||0),0)||0;
   const varshaTotal = expenses?.filter(e=>e.person==="Varsha").reduce((s,e)=>s+Number(e.amountInr||0),0)||0;
 
-  const previewInr = form.amountVnd && form.exchangeRate
-    ? (Number(form.amountVnd) / Number(form.exchangeRate)).toFixed(2) : null;
+
 
   return (
     <div>
@@ -527,31 +527,64 @@ function ExpensesTab({ trip, expenses, days, rate, onAdd, onDelete }) {
                 <input className="form-input" value={form.description} autoFocus
                   onChange={e=>setForm(p=>({...p,description:e.target.value}))} placeholder="e.g. Pho at Old Quarter" />
               </div>
+              {/* Currency toggle */}
               <div className="form-group">
-                <label className="form-label">Amount in VND (₫)</label>
-                <input type="number" className="form-input" value={form.amountVnd}
-                  onChange={e=>setForm(p=>({...p,amountVnd:e.target.value}))} placeholder="e.g. 150000" />
-                {previewInr && (
-                  <div style={{ fontSize:"0.75rem",color:"var(--sage-deep)",marginTop:4,fontWeight:600 }}>
-                    ≈ {fmtINR(previewInr)} at 1 INR = {Number(form.exchangeRate).toFixed(0)} VND
-                  </div>
-                )}
+                <label className="form-label">Enter amount in</label>
+                <div style={{ display:"flex",gap:"0.5rem",marginBottom:"0.75rem" }}>
+                  {["VND","INR"].map(cur=>(
+                    <button key={cur} onClick={()=>setForm(p=>({...p,inputCurrency:cur,amountVnd:"",amountInrInput:""}))}
+                      style={{ flex:1,padding:"0.6rem",borderRadius:12,border:"none",cursor:"pointer",
+                        fontFamily:"'Nunito',sans-serif",fontWeight:700,fontSize:"0.88rem",
+                        background:form.inputCurrency===cur?"var(--blush-500)":"var(--warm-50)",
+                        color:form.inputCurrency===cur?"white":"var(--text-dark)",
+                        boxShadow:form.inputCurrency===cur?"0 4px 12px rgba(196,77,138,0.3)":"none",
+                        transition:"all 0.2s" }}>
+                      {cur==="VND"?"🇻🇳 VND (₫)":"🇮🇳 INR (₹)"}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="form-row">
+
+              {form.inputCurrency==="VND" ? (
                 <div className="form-group">
-                  <label className="form-label">Exchange Rate</label>
-                  <input type="number" className="form-input" value={form.exchangeRate}
-                    onChange={e=>setForm(p=>({...p,exchangeRate:e.target.value}))}/>
-                  <div style={{fontSize:"0.68rem",color:"var(--text-muted)",marginTop:2}}>
-                    {rate ? `Live: 1 INR = ${rate?.toFixed(0)} VND` : "Loading..."}
-                  </div>
+                  <label className="form-label">Amount in VND (₫)</label>
+                  <input type="number" className="form-input" value={form.amountVnd}
+                    onChange={e=>setForm(p=>({...p,amountVnd:e.target.value}))} placeholder="e.g. 150000"/>
+                  {form.amountVnd && form.exchangeRate && (
+                    <div style={{ fontSize:"0.78rem",color:"var(--sage-deep)",marginTop:4,fontWeight:700,
+                      padding:"0.4rem 0.75rem",background:"rgba(74,222,128,0.08)",borderRadius:8 }}>
+                      ≈ {fmtINR((Number(form.amountVnd)/Number(form.exchangeRate)).toFixed(2))} INR
+                    </div>
+                  )}
                 </div>
+              ) : (
                 <div className="form-group">
-                  <label className="form-label">Category</label>
-                  <select className="form-select" value={form.category} onChange={e=>setForm(p=>({...p,category:e.target.value}))}>
-                    {EXPENSE_CATS.map(c=><option key={c}>{c}</option>)}
-                  </select>
+                  <label className="form-label">Amount in INR (₹)</label>
+                  <input type="number" className="form-input" value={form.amountInrInput}
+                    onChange={e=>{ const inr=e.target.value; const vnd=inr?(Number(inr)*Number(form.exchangeRate)).toFixed(0):""; setForm(p=>({...p,amountInrInput:inr,amountVnd:vnd})); }}
+                    placeholder="e.g. 500"/>
+                  {form.amountInrInput && form.exchangeRate && (
+                    <div style={{ fontSize:"0.78rem",color:"var(--sage-deep)",marginTop:4,fontWeight:700,
+                      padding:"0.4rem 0.75rem",background:"rgba(74,222,128,0.08)",borderRadius:8 }}>
+                      ≈ {Number(form.amountVnd).toLocaleString()} ₫ VND
+                    </div>
+                  )}
                 </div>
+              )}
+
+              <div className="form-group">
+                <label className="form-label" style={{display:"flex",justifyContent:"space-between"}}>
+                  <span>Exchange Rate (1 INR = ? VND)</span>
+                  {rate && <span style={{color:"var(--sage-deep)",fontWeight:700,fontSize:"0.72rem"}}>Live: {rate.toFixed(0)}</span>}
+                </label>
+                <input type="number" className="form-input" value={form.exchangeRate}
+                  onChange={e=>setForm(p=>({...p,exchangeRate:e.target.value}))}/>
+              </div>
+              <div className="form-group">
+                <label className="form-label">Category</label>
+                <select className="form-select" value={form.category} onChange={e=>setForm(p=>({...p,category:e.target.value}))}>
+                  {EXPENSE_CATS.map(c=><option key={c}>{c}</option>)}
+                </select>
               </div>
               <div className="form-group">
                 <label className="form-label">Date</label>
@@ -586,7 +619,7 @@ function ConverterTab({ rate }) {
         padding:"1.5rem",marginBottom:"1.25rem",textAlign:"center",color:"white" }}>
         <div style={{ fontSize:"0.65rem",color:"rgba(255,255,255,0.6)",textTransform:"uppercase",
           letterSpacing:"0.15em",marginBottom:8,fontFamily:"'Nunito',sans-serif" }}>Live Exchange Rate</div>
-        <div style={{ fontFamily:"'Italiana',serif",fontSize:"2rem" }}>1 INR = {r.toFixed(2)} VND</div>
+        <div style={{ fontFamily:"'Nunito',sans-serif",fontSize:"1.9rem",fontWeight:800,letterSpacing:"-0.5px" }}>1 INR = {r.toFixed(2)} VND</div>
         <div style={{ fontSize:"0.72rem",color:"rgba(255,255,255,0.5)",marginTop:4,fontFamily:"'Nunito',sans-serif" }}>
           {rate ? "Live rate from ExchangeRate-API" : "Using fallback rate"}
         </div>
