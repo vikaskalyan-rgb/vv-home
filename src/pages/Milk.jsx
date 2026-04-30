@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Icon } from "../components/Icons";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
@@ -6,6 +6,520 @@ const DAYS   = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const HDR    = { "Content-Type": "application/json" };
 
+// ── PDF GENERATOR ─────────────────────────────────────────────
+function generateMilkPDF({ month, year, logs, settings, daysInMonth, deliveredDays, totalPackets, totalCost }) {
+  const monthName = MONTHS[month];
+
+  // Build daily data
+  const days = [];
+  for (let d = 1; d <= daysInMonth; d++) {
+    const key = `${year}-${String(month+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+    const log = logs[key];
+    const dayName = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][new Date(year,month,d).getDay()];
+    days.push({
+      day: d,
+      dayName,
+      key,
+      delivered: log?.delivered || false,
+      packets: log?.delivered ? (log.packets || settings.defaultPackets) : 0,
+    });
+  }
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Milk Account – ${monthName} ${year}</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Playfair+Display:ital,wght@0,700;1,400&display=swap');
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family:'Nunito',sans-serif;
+    background:#fdf8fa;
+    color:#1a1a1a;
+    min-height:100vh;
+    padding:0;
+  }
+
+  .page {
+    max-width:680px;
+    margin:0 auto;
+    background:white;
+    min-height:100vh;
+    position:relative;
+    overflow:hidden;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background:linear-gradient(135deg,#1a4a2e,#2d7a4f,#1a4a2e);
+    padding:2.5rem 2rem 2rem;
+    position:relative;
+    overflow:hidden;
+  }
+  .header::before {
+    content:'';
+    position:absolute;
+    top:-40px;right:-40px;
+    width:160px;height:160px;
+    border-radius:50%;
+    background:rgba(255,255,255,0.06);
+  }
+  .header::after {
+    content:'';
+    position:absolute;
+    bottom:-60px;left:-20px;
+    width:200px;height:200px;
+    border-radius:50%;
+    background:rgba(255,255,255,0.04);
+  }
+  .header-top {
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    margin-bottom:1.5rem;
+  }
+  .brand {
+    display:flex;
+    align-items:center;
+    gap:0.6rem;
+  }
+  .brand-icon {
+    width:44px;height:44px;
+    background:rgba(255,255,255,0.15);
+    border-radius:12px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:1.4rem;
+  }
+  .brand-name {
+    font-family:'Playfair Display',serif;
+    font-size:1.1rem;
+    color:white;
+    line-height:1.1;
+  }
+  .brand-sub {
+    font-size:0.7rem;
+    color:rgba(255,255,255,0.65);
+    font-weight:600;
+    letter-spacing:0.05em;
+  }
+  .badge-paid {
+    background:rgba(255,255,255,0.15);
+    border:1px solid rgba(255,255,255,0.25);
+    color:white;
+    border-radius:20px;
+    padding:4px 14px;
+    font-size:0.72rem;
+    font-weight:700;
+    letter-spacing:0.05em;
+  }
+  .header-title {
+    font-family:'Playfair Display',serif;
+    font-size:2rem;
+    color:white;
+    font-weight:700;
+    margin-bottom:0.3rem;
+  }
+  .header-sub {
+    font-size:0.82rem;
+    color:rgba(255,255,255,0.7);
+    font-weight:600;
+    letter-spacing:0.03em;
+  }
+  .header-divider {
+    width:50px;height:2px;
+    background:rgba(255,255,255,0.35);
+    border-radius:2px;
+    margin:1rem 0;
+  }
+  .milk-type {
+    display:inline-flex;
+    align-items:center;
+    gap:0.4rem;
+    background:rgba(255,255,255,0.12);
+    border-radius:20px;
+    padding:5px 14px;
+    font-size:0.78rem;
+    color:white;
+    font-weight:700;
+  }
+  .milk-dot {
+    width:8px;height:8px;
+    border-radius:50%;
+    background:#4ade80;
+  }
+
+  /* ── STATS ── */
+  .stats {
+    display:grid;
+    grid-template-columns:1fr 1fr 1fr 1fr;
+    gap:0;
+    background:#f0faf4;
+    border-bottom:2px solid #e8f5ed;
+  }
+  .stat {
+    padding:1.25rem 0.75rem;
+    text-align:center;
+    border-right:1px solid #daeee3;
+  }
+  .stat:last-child { border-right:none; }
+  .stat-num {
+    font-family:'Playfair Display',serif;
+    font-size:1.6rem;
+    font-weight:700;
+    color:#1a4a2e;
+    line-height:1;
+    margin-bottom:0.25rem;
+  }
+  .stat-lbl {
+    font-size:0.62rem;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.1em;
+    color:#5a8a6a;
+  }
+  .stat-num.cost { color:#c44d8a; }
+
+  /* ── RECIPIENT ── */
+  .recipient-section {
+    padding:1.25rem 2rem;
+    border-bottom:1px solid #f0e8ec;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+  .recipient-label {
+    font-size:0.65rem;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.12em;
+    color:#aaa;
+    margin-bottom:4px;
+  }
+  .recipient-name {
+    font-size:1rem;
+    font-weight:800;
+    color:#1a1a1a;
+  }
+  .recipient-role {
+    font-size:0.75rem;
+    color:#777;
+    font-weight:600;
+  }
+  .amount-due {
+    text-align:right;
+  }
+  .amount-label {
+    font-size:0.65rem;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.12em;
+    color:#aaa;
+    margin-bottom:4px;
+  }
+  .amount-value {
+    font-family:'Playfair Display',serif;
+    font-size:1.6rem;
+    font-weight:700;
+    color:#c44d8a;
+  }
+
+  /* ── CALENDAR ── */
+  .cal-section {
+    padding:1.5rem 2rem;
+  }
+  .cal-title {
+    font-size:0.68rem;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.12em;
+    color:#aaa;
+    margin-bottom:1rem;
+  }
+  .cal-grid {
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    gap:4px;
+  }
+  .cal-header {
+    text-align:center;
+    font-size:0.6rem;
+    font-weight:800;
+    color:#888;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+    padding:4px 0;
+  }
+  .cal-cell {
+    aspect-ratio:1;
+    border-radius:10px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    font-size:0.75rem;
+    font-weight:700;
+    gap:1px;
+    position:relative;
+  }
+  .cal-cell.delivered {
+    background:linear-gradient(135deg,#2d7a4f,#1a5a35);
+    color:white;
+  }
+  .cal-cell.not-delivered {
+    background:#fdf0f5;
+    color:#e88ab0;
+    border:1px solid #f5d0e0;
+  }
+  .cal-cell.empty { background:transparent; }
+  .cal-cell .packets-badge {
+    font-size:0.5rem;
+    font-weight:800;
+    background:rgba(255,255,255,0.25);
+    border-radius:6px;
+    padding:1px 4px;
+    color:white;
+    line-height:1.2;
+  }
+  .cal-cell.not-delivered .packets-badge { display:none; }
+
+  /* ── DAILY TABLE ── */
+  .table-section {
+    padding:0 2rem 1.5rem;
+  }
+  .table-title {
+    font-size:0.68rem;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.12em;
+    color:#aaa;
+    margin-bottom:0.75rem;
+  }
+  table {
+    width:100%;
+    border-collapse:collapse;
+    font-size:0.8rem;
+  }
+  thead th {
+    background:#f8f2f5;
+    padding:8px 10px;
+    text-align:left;
+    font-size:0.65rem;
+    font-weight:800;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:#888;
+  }
+  thead th:last-child { text-align:right; }
+  tbody tr { border-bottom:1px solid #faf4f7; }
+  tbody tr:last-child { border-bottom:none; }
+  tbody td {
+    padding:7px 10px;
+    color:#333;
+    font-weight:600;
+  }
+  tbody td:last-child { text-align:right; }
+  .status-pill {
+    display:inline-flex;
+    align-items:center;
+    gap:3px;
+    border-radius:20px;
+    padding:2px 8px;
+    font-size:0.65rem;
+    font-weight:700;
+  }
+  .status-pill.delivered {
+    background:#e8f8ed;
+    color:#1a5a35;
+  }
+  .status-pill.not-delivered {
+    background:#fdf0f5;
+    color:#c44d8a;
+  }
+  .total-row td {
+    font-weight:800;
+    color:#1a1a1a;
+    padding-top:12px;
+    border-top:2px solid #e8e0ec;
+  }
+
+  /* ── FOOTER ── */
+  .footer {
+    padding:1.5rem 2rem;
+    background:#f8f2f5;
+    border-top:1px solid #ecdde4;
+  }
+  .footer-note {
+    font-size:0.72rem;
+    color:#999;
+    text-align:center;
+    line-height:1.6;
+  }
+  .footer-brand {
+    text-align:center;
+    margin-top:0.5rem;
+    font-size:0.68rem;
+    font-weight:700;
+    color:#c44d8a;
+    letter-spacing:0.05em;
+  }
+
+  @media print {
+    body { background:white; }
+    .page { max-width:100%; }
+    .no-print { display:none; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- DOWNLOAD BTN (hidden when printing) -->
+  <div class="no-print" style="padding:1rem;background:#1a4a2e;display:flex;justify-content:flex-end;gap:0.5rem;">
+    <button onclick="window.print()" style="background:#4ade80;color:#14532d;border:none;border-radius:10px;padding:8px 20px;font-weight:800;font-size:0.85rem;cursor:pointer;font-family:'Nunito',sans-serif;">
+      🖨️ Print / Save PDF
+    </button>
+    <button onclick="window.close()" style="background:rgba(255,255,255,0.15);color:white;border:none;border-radius:10px;padding:8px 14px;font-weight:700;font-size:0.85rem;cursor:pointer;font-family:'Nunito',sans-serif;">
+      ✕ Close
+    </button>
+  </div>
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-top">
+      <div class="brand">
+        <div class="brand-icon">🥛</div>
+        <div>
+          <div class="brand-name">VV Home</div>
+          <div class="brand-sub">Milk Account</div>
+        </div>
+      </div>
+      <div class="badge-paid">MONTHLY STATEMENT</div>
+    </div>
+    <div class="header-title">${monthName} ${year}</div>
+    <div class="header-sub">Milk Delivery Account Statement</div>
+    <div class="header-divider"></div>
+    <div class="milk-type">
+      <div class="milk-dot"></div>
+      Aavin Green Packet · ₹${settings.pricePerPacket}/packet
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-num">${deliveredDays}</div>
+      <div class="stat-lbl">Delivered</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">${daysInMonth - deliveredDays}</div>
+      <div class="stat-lbl">Not Delivered</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">${totalPackets}</div>
+      <div class="stat-lbl">Total Packets</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num cost">₹${totalCost}</div>
+      <div class="stat-lbl">Amount Due</div>
+    </div>
+  </div>
+
+  <!-- RECIPIENT -->
+  <div class="recipient-section">
+    <div>
+      <div class="recipient-label">Statement For</div>
+      <div class="recipient-name">Mr. Sangaiya</div>
+      <div class="recipient-role">Milk Delivery — Aavin Distributor</div>
+    </div>
+    <div class="amount-due">
+      <div class="amount-label">Total Due</div>
+      <div class="amount-value">₹${totalCost}</div>
+    </div>
+  </div>
+
+  <!-- CALENDAR VIEW -->
+  <div class="cal-section">
+    <div class="cal-title">📅 Delivery Calendar</div>
+    <div class="cal-grid">
+      ${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d=>`<div class="cal-header">${d}</div>`).join("")}
+      ${Array(new Date(year,month,1).getDay()).fill('<div class="cal-cell empty"></div>').join("")}
+      ${days.map(d=>{
+        const extraPkts = d.packets > settings.defaultPackets;
+        return `<div class="cal-cell ${d.delivered?"delivered":"not-delivered"}">
+          <span>${d.day}</span>
+          ${d.delivered && extraPkts ? `<span class="packets-badge">${d.packets}p</span>` : ""}
+        </div>`;
+      }).join("")}
+    </div>
+    <div style="display:flex;gap:1rem;margin-top:0.75rem;font-size:0.68rem;font-weight:700;color:#666;">
+      <span style="display:flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:3px;background:linear-gradient(135deg,#2d7a4f,#1a5a35);display:inline-block;"></span> Delivered</span>
+      <span style="display:flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:3px;background:#fdf0f5;border:1px solid #f5d0e0;display:inline-block;"></span> Not Delivered</span>
+      <span style="display:flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:3px;background:rgba(255,255,255,0.25);border:1px solid rgba(255,255,255,0.3);display:inline-block;background:#e8e8e8;"></span> Extra packets badge shown</span>
+    </div>
+  </div>
+
+  <!-- DAILY TABLE -->
+  <div class="table-section">
+    <div class="table-title">📋 Daily Delivery Log</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Day</th>
+          <th>Status</th>
+          <th>Packets</th>
+          <th>Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${days.filter(d=>d.delivered).map(d=>`
+        <tr>
+          <td>${String(d.day).padStart(2,"0")} ${monthName.slice(0,3)}</td>
+          <td>${d.dayName}</td>
+          <td><span class="status-pill delivered">✓ Delivered</span></td>
+          <td>${d.packets} pkt${d.packets>1?"s":""}</td>
+          <td>₹${d.packets * settings.pricePerPacket}</td>
+        </tr>`).join("")}
+        ${days.filter(d=>!d.delivered).map(d=>`
+        <tr>
+          <td style="color:#bbb">${String(d.day).padStart(2,"0")} ${monthName.slice(0,3)}</td>
+          <td style="color:#bbb">${d.dayName}</td>
+          <td><span class="status-pill not-delivered">✕ Not Delivered</span></td>
+          <td style="color:#bbb">—</td>
+          <td style="color:#bbb">—</td>
+        </tr>`).join("")}
+        <tr class="total-row">
+          <td colspan="3">Total</td>
+          <td>${totalPackets} packets</td>
+          <td>₹${totalCost}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <div class="footer-note">
+      Generated on ${new Date().toLocaleDateString("en-IN",{day:"numeric",month:"long",year:"numeric"})} &nbsp;·&nbsp;
+      Rate: ₹${settings.pricePerPacket}/packet &nbsp;·&nbsp;
+      Default: ${settings.defaultPackets} packets/day &nbsp;·&nbsp;
+      Aavin Green Packet
+    </div>
+    <div class="footer-brand">VV Home — Family Dashboard</div>
+  </div>
+
+</div>
+</body>
+</html>`;
+
+  return html;
+}
+
+// ── MAIN MILK PAGE ────────────────────────────────────────────
 export default function Milk() {
   const now = new Date();
   const [year, setYear]   = useState(now.getFullYear());
@@ -13,9 +527,10 @@ export default function Milk() {
   const [logs, setLogs]   = useState({});
   const [settings, setSettings] = useState({ defaultPackets: 2, pricePerPacket: 24 });
   const [settingsModal, setSettingsModal] = useState(false);
-  const [editModal, setEditModal] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [toast, setToast] = useState(null);
+  const [editModal, setEditModal]         = useState(null);
+  const [loading, setLoading]   = useState(true);
+  const [toast, setToast]       = useState(null);
+  const [generating, setGenerating] = useState(false);
 
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 3000); };
 
@@ -64,7 +579,7 @@ export default function Milk() {
       const e = { delivered: true, packets: settings.defaultPackets };
       setLogs(p => ({ ...p, [key]: e }));
       saveLog(key, e);
-      showToast(`Delivered on ${day} ${MONTHS[month]}`);
+      showToast(`Delivered on ${day} ${MONTHS[month]} ✅`);
     }
   };
 
@@ -95,8 +610,30 @@ export default function Milk() {
     if (l?.delivered) { del++; pkts += l.packets || settings.defaultPackets; }
   }
   const cost = pkts * Number(settings.pricePerPacket || 0);
+
   const prev = () => month === 0 ? (setMonth(11), setYear(y => y - 1)) : setMonth(m => m - 1);
   const next = () => month === 11 ? (setMonth(0), setYear(y => y + 1)) : setMonth(m => m + 1);
+
+  const downloadPDF = () => {
+    setGenerating(true);
+    try {
+      const html = generateMilkPDF({
+        month, year, logs, settings,
+        daysInMonth, deliveredDays: del,
+        totalPackets: pkts, totalCost: cost
+      });
+      const blob = new Blob([html], { type: "text/html" });
+      const url  = URL.createObjectURL(blob);
+      const win  = window.open(url, "_blank");
+      if (win) {
+        win.onload = () => URL.revokeObjectURL(url);
+      }
+      showToast("Statement opened! Use Print → Save as PDF 🖨️");
+    } catch (e) {
+      showToast("Error generating statement");
+    }
+    setGenerating(false);
+  };
 
   return (
     <div>
@@ -108,9 +645,15 @@ export default function Milk() {
           </h1>
           <p className="page-subtitle">Tap to mark · Tap again to edit</p>
         </div>
-        <button className="btn btn-secondary btn-sm" onClick={() => setSettingsModal(true)}>
-          <Icon.Settings size={14} /> Settings
-        </button>
+        <div className="flex gap-sm">
+          <button className="btn btn-secondary btn-sm" onClick={() => setSettingsModal(true)}>
+            <Icon.Settings size={14} /> Settings
+          </button>
+          <button className="btn btn-primary btn-sm" onClick={downloadPDF} disabled={generating}
+            style={{ background:"#1a4a2e", border:"none", gap:"0.3rem" }}>
+            {generating ? "..." : "📄 Statement"}
+          </button>
+        </div>
       </div>
 
       <div className="stats-grid">
@@ -150,18 +693,38 @@ export default function Milk() {
             {Array(daysInMonth).fill(null).map((_, i) => {
               const day = i + 1, key = ds(day), log = logs[key];
               const isToday = year === now.getFullYear() && month === now.getMonth() && day === now.getDate();
+              const isExtra = log?.delivered && log.packets > settings.defaultPackets;
               return (
                 <button key={day}
                   className={`cal-day ${log ? (log.delivered ? "delivered" : "not-delivered") : ""} ${isToday ? "today" : ""}`}
                   onClick={() => tap(day)}
-                  style={{ position: "relative", userSelect: "none", flexDirection: "column", display: "flex", alignItems: "center", justifyContent: "center", gap: 0 }}>
+                  style={{
+                    position: "relative", userSelect: "none",
+                    flexDirection: "column", display: "flex",
+                    alignItems: "center", justifyContent: "center", gap: 0
+                  }}>
                   <span>{day}</span>
-                  {log?.delivered && log.packets > settings.defaultPackets && (
-                    <span style={{ fontSize: "0.55rem", fontWeight: 700, color: log.delivered ? "rgba(255,255,255,0.9)" : "var(--blush-500)", lineHeight: 1, marginTop: 1 }}>
+                  {isExtra && (
+                    <span style={{
+                      fontSize: "0.55rem",
+                      fontWeight: 800,
+                      lineHeight: 1,
+                      marginTop: 1,
+                      background: "rgba(0,0,0,0.25)",
+                      color: "#fff",
+                      borderRadius: 4,
+                      padding: "1px 3px",
+                      letterSpacing: "0.02em"
+                    }}>
                       {log.packets}p
                     </span>
                   )}
-                  {log && <span style={{ position: "absolute", top: 1, right: 1, fontSize: "0.4rem", opacity: 0.7 }}>✏️</span>}
+                  {log && (
+                    <span style={{
+                      position: "absolute", top: 1, right: 2,
+                      fontSize: "0.4rem", opacity: 0.6
+                    }}>✏️</span>
+                  )}
                 </button>
               );
             })}
@@ -174,6 +737,7 @@ export default function Milk() {
         </div>
       </div>
 
+      {/* Settings Modal */}
       {settingsModal && (
         <div className="modal-overlay">
           <div className="modal">
@@ -203,6 +767,7 @@ export default function Milk() {
         </div>
       )}
 
+      {/* Edit Modal */}
       {editModal && (
         <div className="modal-overlay">
           <div className="modal">
@@ -229,16 +794,12 @@ export default function Milk() {
                   <label className="form-label">Packets</label>
                   <div className="flex gap-sm items-center">
                     <button className="btn btn-ghost btn-sm" style={{ fontSize: "1.2rem", padding: "0.3rem 0.8rem" }}
-                      onClick={() => setEditModal(p => ({ ...p, packets: Math.max(1, (p.packets || 2) - 1) }))}>
-                      −
-                    </button>
+                      onClick={() => setEditModal(p => ({ ...p, packets: Math.max(1, (p.packets || 2) - 1) }))}>−</button>
                     <span style={{ fontSize: "1.4rem", fontFamily: "'Bodoni Moda',serif", minWidth: 32, textAlign: "center", fontWeight: 600 }}>
                       {editModal.packets}
                     </span>
                     <button className="btn btn-ghost btn-sm" style={{ fontSize: "1.2rem", padding: "0.3rem 0.8rem" }}
-                      onClick={() => setEditModal(p => ({ ...p, packets: Math.min(10, (p.packets || 2) + 1) }))}>
-                      +
-                    </button>
+                      onClick={() => setEditModal(p => ({ ...p, packets: Math.min(10, (p.packets || 2) + 1) }))}>+</button>
                   </div>
                 </div>
               )}
