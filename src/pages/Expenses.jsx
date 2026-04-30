@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { generateExpensePDF } from "../utils/expensePDF";
 import { Icon } from "../components/Icons";
 
 const API_URL    = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
@@ -38,6 +39,7 @@ export default function Expenses() {
   const [form, setForm]         = useState({person:"Vikas",category:"Food",description:"",amount:"",date:today()});
   const [incomeForm, setIncomeForm] = useState({person:"Vikas",source:"",amount:"",date:today()});
   const [toast, setToast]       = useState(null);
+  const [generating, setGenerating] = useState(false);
 
   const showToast = (msg,type="success") => { setToast({msg,type}); setTimeout(()=>setToast(null),3000); };
 
@@ -105,6 +107,20 @@ export default function Expenses() {
     showToast("Income logged! 💰");
   };
 
+  const downloadPDF = () => {
+    setGenerating(true);
+    try {
+      const html = generateExpensePDF({ expenses: filtered, dateFrom, dateTo });
+      if (!html) { showToast("No expenses to export","error"); setGenerating(false); return; }
+      const blob = new Blob([html], { type: "text/html" });
+      const url  = URL.createObjectURL(blob);
+      const win  = window.open(url, "_blank");
+      if (win) win.onload = () => URL.revokeObjectURL(url);
+      showToast("Report opened! Use Print → Save as PDF 🖨️");
+    } catch { showToast("Error generating report","error"); }
+    setGenerating(false);
+  };
+
   return (
     <div>
       <div className="page-header flex justify-between items-center" style={{flexWrap:"wrap",gap:"0.75rem"}}>
@@ -114,6 +130,7 @@ export default function Expenses() {
         </div>
         <div className="flex gap-sm">
           <button className="btn btn-secondary btn-sm" onClick={()=>setIncomeModal(true)}><Icon.IndianRupee size={14}/> Income</button>
+          <button className="btn btn-ghost btn-sm" onClick={downloadPDF} disabled={generating} style={{background:"#1a0a2e",color:"white",border:"none"}}>📄 {generating?"...":"Report"}</button>
           <button className="btn btn-primary btn-sm" onClick={()=>setModal(true)}><Icon.Plus size={14}/> Add</button>
         </div>
       </div>
