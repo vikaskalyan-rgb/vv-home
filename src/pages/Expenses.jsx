@@ -18,7 +18,7 @@ const CAT_COLORS = {
   Utilities:"#0891b2", Education:"#059669", Other:"#6b7280"
 };
 
-function fmt(n) { return `₹${Number(n||0).toLocaleString("en-IN")}`; }
+function pdfFmt(n) { return `₹${Number(n||0).toLocaleString("en-IN")}`; }
 function fmtDate(d) {
   if (!d) return "";
   try { const dt=new Date(d); return dt.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}); } catch { return d; }
@@ -113,14 +113,14 @@ function generateExpensePDF({ expenses, dateFrom, dateTo }) {
 
   // Tips
   const tips = [];
-  if (catList[0]) tips.push(`Your biggest spend category is <strong>${catList[0].name}</strong> at ${fmt(catList[0].total)} (${total>0?Math.round(catList[0].total/total*100):0}% of total). Setting a monthly cap of ${fmt(Math.round(catList[0].total*0.8))} could save ${fmt(Math.round(catList[0].total*0.2))}.`);
+  if (catList[0]) tips.push(`Your biggest spend category is <strong>${catList[0].name}</strong> at ${pdfFmt(catList[0].total)} (${total>0?Math.round(catList[0].total/total*100):0}% of total). Setting a monthly cap of ${pdfFmt(Math.round(catList[0].total*0.8))} could save ${pdfFmt(Math.round(catList[0].total*0.2))}.`);
   if (biggestDow?.total>0) tips.push(`You spend the most on <strong>${biggestDow.name}s</strong>. Plan and limit impulse spending on this day — carry only the cash you need.`);
   if (Math.abs(vikasTotal-varshaTotal) > total*0.1) { const higher=vikasTotal>varshaTotal?"Vikas":"Varsha"; tips.push(`<strong>${higher}</strong> spends significantly more. A shared spending review each week can help balance household finances.`); }
-  if (catMap["Food"]?.total > total*0.2) tips.push(`Food is ${total>0?Math.round(catMap["Food"].total/total*100):0}% of expenses. Cooking at home 3 extra days a week could save up to ${fmt(Math.round(catMap["Food"].total*0.3))} monthly.`);
-  if (catMap["Shopping"]?.total > total*0.12) tips.push(`Shopping at ${fmt(catMap["Shopping"].total)} — try the 48-hour rule before non-essential purchases. This alone could cut shopping by 20-30%.`);
-  if (catMap["Entertainment"]?.total) tips.push(`Entertainment at ${fmt(catMap["Entertainment"].total)}. Look into bundled OTT subscriptions and free local events to reduce this by ${fmt(Math.round((catMap["Entertainment"].total||0)*0.35))}.`);
-  tips.push(`Your average spend per day is ${fmt(Math.round(avgPerDay))}. Reducing just ₹50/day saves ${fmt(50*30)} every month — that's ${fmt(50*365)} a year!`);
-  if (top5[0]) tips.push(`Your single biggest transaction was <strong>${top5[0].description}</strong> at ${fmt(top5[0].amount)}. For large one-time spends, plan and budget ahead in the month before.`);
+  if (catMap["Food"]?.total > total*0.2) tips.push(`Food is ${total>0?Math.round(catMap["Food"].total/total*100):0}% of expenses. Cooking at home 3 extra days a week could save up to ${pdfFmt(Math.round(catMap["Food"].total*0.3))} monthly.`);
+  if (catMap["Shopping"]?.total > total*0.12) tips.push(`Shopping at ${pdfFmt(catMap["Shopping"].total)} — try the 48-hour rule before non-essential purchases. This alone could cut shopping by 20-30%.`);
+  if (catMap["Entertainment"]?.total) tips.push(`Entertainment at ${pdfFmt(catMap["Entertainment"].total)}. Look into bundled OTT subscriptions and free local events to reduce this by ${pdfFmt(Math.round((catMap["Entertainment"].total||0)*0.35))}.`);
+  tips.push(`Your average spend per day is ${pdfFmt(Math.round(avgPerDay))}. Reducing just ₹50/day saves ${pdfFmt(50*30)} every month — that's ${pdfFmt(50*365)} a year!`);
+  if (top5[0]) tips.push(`Your single biggest transaction was <strong>${top5[0].description}</strong> at ${pdfFmt(top5[0].amount)}. For large one-time spends, plan and budget ahead in the month before.`);
 
   const rangeLabel = dateFrom && dateTo
     ? `${fmtDate(dateFrom)} – ${fmtDate(dateTo)}`
@@ -233,9 +233,9 @@ tbody td:nth-child(3),tbody td:last-child{text-align:right;}
 </div>
 
 <div class="hero">
-  <div class="hero-s"><div class="hero-n pink">${fmt(total)}</div><div class="hero-l">Total Spent</div></div>
+  <div class="hero-s"><div class="hero-n pink">${pdfFmt(total)}</div><div class="hero-l">Total Spent</div></div>
   <div class="hero-s"><div class="hero-n blue">${filtered.length}</div><div class="hero-l">Transactions</div></div>
-  <div class="hero-s"><div class="hero-n purple">${fmt(Math.round(avgPerDay))}</div><div class="hero-l">Avg / Day</div></div>
+  <div class="hero-s"><div class="hero-n purple">${pdfFmt(Math.round(avgPerDay))}</div><div class="hero-l">Avg / Day</div></div>
 </div>
 
 <div class="sec">
@@ -244,14 +244,14 @@ tbody td:nth-child(3),tbody td:last-child{text-align:right;}
     <div class="sp-card v">
       <div class="sp-av v">V</div>
       <div class="sp-nm">Vikas</div>
-      <div class="sp-amt v">${fmt(vikasTotal)}</div>
+      <div class="sp-amt v">${pdfFmt(vikasTotal)}</div>
       <div class="sp-pct">${total>0?Math.round(vikasTotal/total*100):0}% &nbsp;·&nbsp; ${filtered.filter(e=>e.person==="Vikas").length} txns</div>
       <div class="sp-bar"><div class="sp-fill" style="width:${total>0?Math.round(vikasTotal/total*100):0}%;background:#c44d8a;"></div></div>
     </div>
     <div class="sp-card va">
       <div class="sp-av va">V</div>
       <div class="sp-nm">Varsha</div>
-      <div class="sp-amt va">${fmt(varshaTotal)}</div>
+      <div class="sp-amt va">${pdfFmt(varshaTotal)}</div>
       <div class="sp-pct">${total>0?Math.round(varshaTotal/total*100):0}% &nbsp;·&nbsp; ${filtered.filter(e=>e.person==="Varsha").length} txns</div>
       <div class="sp-bar"><div class="sp-fill" style="width:${total>0?Math.round(varshaTotal/total*100):0}%;background:#7c3aed;"></div></div>
     </div>
@@ -270,7 +270,7 @@ tbody td:nth-child(3),tbody td:last-child{text-align:right;}
         <span class="c-nm">${c.name}</span>
         <div style="flex:1;margin:0 5px;"><div class="c-bg"><div class="c-fill" style="width:${total>0?Math.round(c.total/total*100):0}%;background:${CAT_COLORS[c.name]||"#888"};opacity:0.7;"></div></div></div>
         <span class="c-pct">${total>0?Math.round(c.total/total*100):0}%</span>
-        <span class="c-amt">${fmt(c.total)}</span>
+        <span class="c-amt">${pdfFmt(c.total)}</span>
       </div>`).join("")}
     </div>
   </div>
@@ -279,7 +279,7 @@ tbody td:nth-child(3),tbody td:last-child{text-align:right;}
 <div class="sec" style="padding-top:0;">
   <div class="sec-t">📅 Spending by Day of Week</div>
   ${barChart(dowBars,560,110)}
-  <div class="dow-ins">💡 <strong>${biggestDow?.name||""}</strong> is your busiest spending day (${fmt(Math.round(biggestDow?.total||0))}).${smallestDow?.name?` <strong>${smallestDow.name}</strong> has the lowest spend — ideal for strict no-spend commitments.`:""}</div>
+  <div class="dow-ins">💡 <strong>${biggestDow?.name||""}</strong> is your busiest spending day (${pdfFmt(Math.round(biggestDow?.total||0))}).${smallestDow?.name?` <strong>${smallestDow.name}</strong> has the lowest spend — ideal for strict no-spend commitments.`:""}</div>
 </div>
 
 <div class="sec" style="padding-top:0;">
@@ -292,11 +292,11 @@ tbody td:nth-child(3),tbody td:last-child{text-align:right;}
         return `<tr>
           <td style="font-weight:700;">${fmtDate(d.date)}</td>
           <td style="color:#aaa;font-size:0.7rem;font-weight:600;">${fmtDay(d.date)}</td>
-          <td style="color:#c44d8a;font-weight:800;">${fmt(d.total)}<span class="hbar" style="width:${pw}px;"></span></td>
+          <td style="color:#c44d8a;font-weight:800;">${pdfFmt(d.total)}<span class="hbar" style="width:${pw}px;"></span></td>
           <td style="color:#888;">${d.expenses.length}</td>
         </tr>`;
       }).join("")}
-      <tr class="tot"><td colspan="2">Total</td><td>${fmt(total)}</td><td>${filtered.length}</td></tr>
+      <tr class="tot"><td colspan="2">Total</td><td>${pdfFmt(total)}</td><td>${filtered.length}</td></tr>
     </tbody>
   </table>
 </div>
@@ -308,7 +308,7 @@ tbody td:nth-child(3),tbody td:last-child{text-align:right;}
     <div class="rnk ${i===0?"r1":i===1?"r2":i===2?"r3":"rx"}">#${i+1}</div>
     <div style="flex:1"><div style="font-weight:700;font-size:0.85rem;">${e.description}</div>
     <div style="font-size:0.68rem;color:#bbb;">${fmtDate(e.date)} &nbsp;·&nbsp; ${e.person} &nbsp;·&nbsp; ${e.category}</div></div>
-    <div style="font-weight:900;color:#c44d8a;font-size:0.95rem;">${fmt(e.amount)}</div>
+    <div style="font-weight:900;color:#c44d8a;font-size:0.95rem;">${pdfFmt(e.amount)}</div>
   </div>`).join("")}
 </div>
 
@@ -316,9 +316,9 @@ tbody td:nth-child(3),tbody td:last-child{text-align:right;}
   <div class="sec-t">⚡ Key Highlights</div>
   <div class="hi-g">
     ${[
-      ["📈 Highest Day",highestDay?`${fmtDate(highestDay.date)} — ${fmt(highestDay.total)}`:"—","#fdf0f7","#c44d8a"],
-      ["📉 Lowest Day",lowestDay?`${fmtDate(lowestDay.date)} — ${fmt(lowestDay.total)}`:"—","#f0fdf4","#2d7a4f"],
-      ["🥇 Top Category",catList[0]?`${catList[0].name} — ${fmt(catList[0].total)}`:"—","#fdf8f0","#d97706"],
+      ["📈 Highest Day",highestDay?`${fmtDate(highestDay.date)} — ${pdfFmt(highestDay.total)}`:"—","#fdf0f7","#c44d8a"],
+      ["📉 Lowest Day",lowestDay?`${fmtDate(lowestDay.date)} — ${pdfFmt(lowestDay.total)}`:"—","#f0fdf4","#2d7a4f"],
+      ["🥇 Top Category",catList[0]?`${catList[0].name} — ${pdfFmt(catList[0].total)}`:"—","#fdf8f0","#d97706"],
       ["💡 Avg per Txn",fmt(Math.round(total/Math.max(filtered.length,1))),"#f8f0fd","#7c3aed"],
     ].map(([l,v,bg,c])=>`
     <div class="hi-c" style="background:${bg};">
@@ -340,7 +340,7 @@ tbody td:nth-child(3),tbody td:last-child{text-align:right;}
   <div class="dg">
     <div class="dh">
       <span class="dh-l">${fmtDate(d.date)} &nbsp;<span style="color:#ccc;font-weight:600;">${fmtDay(d.date)}</span></span>
-      <span class="dh-t">${fmt(d.total)}</span>
+      <span class="dh-t">${pdfFmt(d.total)}</span>
     </div>
     ${d.expenses.map(e=>`
     <div class="er">
@@ -352,13 +352,13 @@ tbody td:nth-child(3),tbody td:last-child{text-align:right;}
           <span class="cpill" style="background:${CAT_COLORS[e.category]||"#888"}18;color:${CAT_COLORS[e.category]||"#888"};">${CAT_ICONS[e.category]||"💳"} ${e.category}</span>
         </div>
       </div>
-      <div class="ea">${fmt(e.amount)}</div>
+      <div class="ea">${pdfFmt(e.amount)}</div>
     </div>`).join("")}
   </div>`).join("")}
 </div>
 
 <div class="footer">
-  <div class="ft">Period: ${rangeLabel} &nbsp;·&nbsp; Total: ${fmt(total)} &nbsp;·&nbsp; ${filtered.length} transactions<br/>Generated ${fmtDate(new Date().toISOString().split("T")[0])} &nbsp;·&nbsp; For personal use only</div>
+  <div class="ft">Period: ${rangeLabel} &nbsp;·&nbsp; Total: ${pdfFmt(total)} &nbsp;·&nbsp; ${filtered.length} transactions<br/>Generated ${fmtDate(new Date().toISOString().split("T")[0])} &nbsp;·&nbsp; For personal use only</div>
   <div class="fb">VV HOME — FAMILY DASHBOARD</div>
 </div>
 </div></body></html>`;
