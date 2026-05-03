@@ -453,67 +453,78 @@ export default function Garden() {
               if (!isFuture) { cellDelay = `${0.04 + (pastDayIdx++) * 0.03}s`; }
 
               return (
-                <div key={day} style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:2, minWidth:0, overflow:"hidden" }}>
-                  {/* Day circle */}
+                <div key={day} style={{ display:"flex", flexDirection:"column", alignItems:"center", minWidth:0, overflow:"hidden",
+                  animation: isFuture
+                    ? `fadeIn 0.25s ease ${0.02+i*0.005}s both`
+                    : `gardenCellIn 0.38s cubic-bezier(0.34,1.56,0.64,1) ${cellDelay} both`,
+                }}>
+                  {/* Single circle — left half = morning tap, right half = evening tap */}
                   <div style={{
                     width:"100%", aspectRatio:"1",
-                    display:"flex", flexDirection:"column",
-                    alignItems:"center", justifyContent:"center",
-                    borderRadius:"50%", background:bg, color:textColor,
-                    fontSize:"0.78rem", fontWeight:500,
+                    position:"relative",
+                    borderRadius:"50%",
+                    background:bg,
                     boxShadow: isToday ? "0 0 0 2px var(--sage-deep)" : "none",
                     opacity: isFuture ? 0.28 : 1,
-                    transition:"background 0.25s cubic-bezier(0.34,1.56,0.64,1), color 0.2s ease",
-                    animation: isFuture
-                      ? `fadeIn 0.25s ease ${0.02+i*0.005}s both`
-                      : bothDoneDay && tapAnim[mAnimKey]
-                        ? "bothDoneSparkle 0.5s cubic-bezier(0.34,1.56,0.64,1)"
-                        : `gardenCellIn 0.38s cubic-bezier(0.34,1.56,0.64,1) ${cellDelay} both`,
-                    ...(isToday ? { animationName:"todayRingPulse, gardenCellIn", animationDuration:"2.5s, 0.38s", animationDelay:`1s, ${cellDelay}`, animationIterationCount:"infinite, 1", animationTimingFunction:"ease-in-out, cubic-bezier(0.34,1.56,0.64,1)", animationFillMode:"none, both" } : {}),
+                    transition:"background 0.25s ease, box-shadow 0.25s ease",
+                    animation: bothDoneDay && tapAnim[mAnimKey]
+                      ? "bothDoneSparkle 0.5s cubic-bezier(0.34,1.56,0.64,1)"
+                      : undefined,
+                    ...(isToday ? { animationName:"todayRingPulse", animationDuration:"2.5s", animationDelay:"1s", animationIterationCount:"infinite", animationTimingFunction:"ease-in-out" } : {}),
                   }}>
-                    <span>{day}</span>
-                    {/* Two tiny indicator dots */}
+                    {/* Day number — centred, non-interactive */}
+                    <div style={{
+                      position:"absolute", inset:0,
+                      display:"flex", alignItems:"center", justifyContent:"center",
+                      fontSize:"0.78rem", fontWeight:500, color:textColor,
+                      pointerEvents:"none", userSelect:"none",
+                      transition:"color 0.2s ease",
+                    }}>
+                      {day}
+                    </div>
+
+                    {/* Left half — Morning tap */}
                     {!isFuture && (
-                      <div style={{ display:"flex", gap:2, marginTop:1 }}>
-                        <span style={{ width:4,height:4,borderRadius:"50%",background:log.morning?(bothDoneDay?"rgba(255,255,255,0.7)":"var(--sage)"):"var(--warm-200)",transition:"background 0.2s ease" }}/>
-                        <span style={{ width:4,height:4,borderRadius:"50%",background:log.evening?(bothDoneDay?"rgba(255,255,255,0.7)":"var(--mauve)"):"var(--warm-200)",transition:"background 0.2s ease" }}/>
+                      <button onClick={()=>toggle(day,"morning")} title="Morning"
+                        style={{
+                          position:"absolute", top:0, left:0, width:"50%", height:"100%",
+                          background:"transparent", border:"none", cursor:"pointer",
+                          borderRadius:"50% 0 0 50%",
+                          animation:tapAnim[mAnimKey]?"sunTapPop 0.4s cubic-bezier(0.34,1.56,0.64,1)":"none",
+                        }}
+                      />
+                    )}
+
+                    {/* Right half — Evening tap */}
+                    {!isFuture && (
+                      <button onClick={()=>toggle(day,"evening")} title="Evening"
+                        style={{
+                          position:"absolute", top:0, right:0, width:"50%", height:"100%",
+                          background:"transparent", border:"none", cursor:"pointer",
+                          borderRadius:"0 50% 50% 0",
+                          animation:tapAnim[eAnimKey]?"moonTapPop 0.4s cubic-bezier(0.34,1.56,0.64,1)":"none",
+                        }}
+                      />
+                    )}
+
+                    {/* Two indicator dots at bottom of circle */}
+                    {!isFuture && (
+                      <div style={{
+                        position:"absolute", bottom:"14%", left:0, right:0,
+                        display:"flex", justifyContent:"center", gap:3,
+                        pointerEvents:"none",
+                      }}>
+                        <span style={{ width:4, height:4, borderRadius:"50%", flexShrink:0,
+                          background: log.morning ? (bothDoneDay ? "rgba(255,255,255,0.8)" : "var(--sage-deep)") : "rgba(0,0,0,0.12)",
+                          transition:"background 0.2s ease",
+                        }}/>
+                        <span style={{ width:4, height:4, borderRadius:"50%", flexShrink:0,
+                          background: log.evening ? (bothDoneDay ? "rgba(255,255,255,0.8)" : "var(--mauve-deep)") : "rgba(0,0,0,0.12)",
+                          transition:"background 0.2s ease",
+                        }}/>
                       </div>
                     )}
                   </div>
-
-                  {/* Sun / Moon tap buttons */}
-                  {!isFuture && (
-                    <div style={{ display:"flex", gap:1, maxWidth:"100%" }}>
-                      <button
-                        onClick={()=>toggle(day,"morning")}
-                        title="Morning watering"
-                        style={{
-                          width:"clamp(10px,45%,14px)", height:"clamp(10px,45%,14px)",
-                          borderRadius:3, border:"none", cursor:"pointer", flexShrink:0,
-                          background:log.morning?"var(--sage)":"var(--warm-100)",
-                          display:"flex", alignItems:"center", justifyContent:"center",
-                          transition:"all 0.18s cubic-bezier(0.34,1.56,0.64,1)",
-                          animation:tapAnim[mAnimKey]?"sunTapPop 0.45s cubic-bezier(0.34,1.56,0.64,1)":"none",
-                        }}
-                      >
-                        <SunIcon size={7} style={{ color:log.morning?"white":"var(--text-muted)" }}/>
-                      </button>
-                      <button
-                        onClick={()=>toggle(day,"evening")}
-                        title="Evening watering"
-                        style={{
-                          width:"clamp(10px,45%,14px)", height:"clamp(10px,45%,14px)",
-                          borderRadius:3, border:"none", cursor:"pointer", flexShrink:0,
-                          background:log.evening?"var(--mauve)":"var(--warm-100)",
-                          display:"flex", alignItems:"center", justifyContent:"center",
-                          transition:"all 0.18s cubic-bezier(0.34,1.56,0.64,1)",
-                          animation:tapAnim[eAnimKey]?"moonTapPop 0.45s cubic-bezier(0.34,1.56,0.64,1)":"none",
-                        }}
-                      >
-                        <MoonIcon size={7} style={{ color:log.evening?"white":"var(--text-muted)" }}/>
-                      </button>
-                    </div>
-                  )}
                 </div>
               );
             })}
@@ -522,10 +533,7 @@ export default function Garden() {
 
         <div className="divider"/>
         <div className="text-sm text-soft" style={{ textAlign:"center" }}>
-          <SunIcon size={13} style={{ verticalAlign:"middle", marginRight:4, color:"var(--sage)" }}/>
-          Morning &nbsp;·&nbsp;
-          <MoonIcon size={13} style={{ verticalAlign:"middle", marginRight:4, color:"var(--mauve)" }}/>
-          Evening — tap the small buttons under each date
+          Tap <strong>left half</strong> of date = 🌅 Morning &nbsp;·&nbsp; <strong>right half</strong> = 🌙 Evening
         </div>
       </div>
 
