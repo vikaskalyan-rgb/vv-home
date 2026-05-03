@@ -420,6 +420,8 @@ export default function Garden() {
             className="cal-grid"
             style={{
               animation:`${navDir==="left"?"gardenMonthIn":"gardenMonthInLeft"} 0.38s cubic-bezier(0.34,1.56,0.64,1) both`,
+              gridTemplateColumns:"repeat(7, minmax(0, 1fr))",
+              overflow:"hidden",
             }}
           >
             {DAYS.map(d=><div key={d} className="cal-day-header">{d}</div>)}
@@ -451,7 +453,7 @@ export default function Garden() {
               if (!isFuture) { cellDelay = `${0.04 + (pastDayIdx++) * 0.03}s`; }
 
               return (
-                <div key={day} style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:3 }}>
+                <div key={day} style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:2, minWidth:0, overflow:"hidden" }}>
                   {/* Day circle */}
                   <div style={{
                     width:"100%", aspectRatio:"1",
@@ -481,32 +483,34 @@ export default function Garden() {
 
                   {/* Sun / Moon tap buttons */}
                   {!isFuture && (
-                    <div style={{ display:"flex", gap:2 }}>
+                    <div style={{ display:"flex", gap:1, maxWidth:"100%" }}>
                       <button
                         onClick={()=>toggle(day,"morning")}
                         title="Morning watering"
                         style={{
-                          width:14, height:14, borderRadius:3, border:"none", cursor:"pointer",
+                          width:"clamp(10px,45%,14px)", height:"clamp(10px,45%,14px)",
+                          borderRadius:3, border:"none", cursor:"pointer", flexShrink:0,
                           background:log.morning?"var(--sage)":"var(--warm-100)",
                           display:"flex", alignItems:"center", justifyContent:"center",
                           transition:"all 0.18s cubic-bezier(0.34,1.56,0.64,1)",
                           animation:tapAnim[mAnimKey]?"sunTapPop 0.45s cubic-bezier(0.34,1.56,0.64,1)":"none",
                         }}
                       >
-                        <SunIcon size={8} style={{ color:log.morning?"white":"var(--text-muted)" }}/>
+                        <SunIcon size={7} style={{ color:log.morning?"white":"var(--text-muted)" }}/>
                       </button>
                       <button
                         onClick={()=>toggle(day,"evening")}
                         title="Evening watering"
                         style={{
-                          width:14, height:14, borderRadius:3, border:"none", cursor:"pointer",
+                          width:"clamp(10px,45%,14px)", height:"clamp(10px,45%,14px)",
+                          borderRadius:3, border:"none", cursor:"pointer", flexShrink:0,
                           background:log.evening?"var(--mauve)":"var(--warm-100)",
                           display:"flex", alignItems:"center", justifyContent:"center",
                           transition:"all 0.18s cubic-bezier(0.34,1.56,0.64,1)",
                           animation:tapAnim[eAnimKey]?"moonTapPop 0.45s cubic-bezier(0.34,1.56,0.64,1)":"none",
                         }}
                       >
-                        <MoonIcon size={8} style={{ color:log.evening?"white":"var(--text-muted)" }}/>
+                        <MoonIcon size={7} style={{ color:log.evening?"white":"var(--text-muted)" }}/>
                       </button>
                     </div>
                   )}
