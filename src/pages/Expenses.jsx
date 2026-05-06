@@ -353,6 +353,7 @@ export default function Expenses() {
   const [mounted, setMounted]   = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [triggerKey, setTriggerKey] = useState(0);
+  const [search, setSearch]         = useState("");
 
   useEffect(() => { injectStyles(); setMounted(true); }, []);
 
@@ -371,15 +372,19 @@ export default function Expenses() {
   }, []);
 
   const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
     return (Array.isArray(expenses)?expenses:[]).filter(e => {
       const ed = e.date?.split("T")[0]||"";
       if (person!=="all" && e.person!==person) return false;
       if (category!=="all" && e.category!==category) return false;
       if (dateFrom && ed<dateFrom) return false;
       if (dateTo && ed>dateTo) return false;
+      if (q && !e.description?.toLowerCase().includes(q) &&
+               !e.category?.toLowerCase().includes(q) &&
+               !e.notes?.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [expenses,person,category,dateFrom,dateTo]);
+  }, [expenses,person,category,dateFrom,dateTo,search]);
 
   const grouped   = useMemo(()=>groupByDate(filtered),[filtered]);
   const totalAmt  = filtered.reduce((s,e)=>s+Number(e.amount||0),0);
@@ -552,17 +557,62 @@ export default function Expenses() {
                 <input type="date" className="form-input" value={dateTo} onChange={e=>setDateTo(e.target.value)}/>
               </div>
             </div>
-            <div>
-              <label className="form-label">Category</label>
-              <div className="chip-group">
-                <button className={`chip ${category==="all"?"selected":""}`} onClick={()=>setCategory("all")}>All</button>
-                {CATEGORIES.map(c=>(
-                  <button key={c} className={`chip ${category===c?"selected":""}`} onClick={()=>setCategory(c)}>{c}</button>
-                ))}
-              </div>
-            </div>
           </div>
         )}
+      </div>
+
+      {/* ── Search Bar ── */}
+      <div
+        className="card"
+        style={{
+          padding:"0.75rem 1rem", marginBottom:"0.75rem",
+          display:"flex", alignItems:"center", gap:"0.75rem",
+          animation: mounted ? "expStatIn 0.45s ease 0.33s both" : "none",
+          transition:"box-shadow 0.25s ease",
+        }}
+      >
+        <Icon.Search size={16} style={{ color:"var(--text-muted)", flexShrink:0 }}/>
+        <input
+          className="form-input"
+          style={{ border:"none", padding:0, background:"transparent", fontSize:"16px", flex:1, outline:"none" }}
+          placeholder="Search expenses..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+        />
+        {search && (
+          <button
+            onClick={() => setSearch("")}
+            style={{ background:"var(--warm-100)", border:"none", cursor:"pointer",
+              color:"var(--text-muted)", borderRadius:"50%",
+              width:20, height:20, display:"flex", alignItems:"center", justifyContent:"center",
+              fontSize:"0.7rem", transition:"all 0.15s cubic-bezier(0.34,1.56,0.64,1)" }}
+            onMouseEnter={e=>e.currentTarget.style.transform="scale(1.1) rotate(90deg)"}
+            onMouseLeave={e=>e.currentTarget.style.transform="scale(1) rotate(0deg)"}
+          >✕</button>
+        )}
+      </div>
+
+      {/* ── Category Chips ── */}
+      <div
+        style={{
+          display:"flex", gap:"0.4rem", flexWrap:"wrap",
+          marginBottom:"1rem", paddingLeft:"0.1rem",
+          animation: mounted ? "expStatIn 0.45s ease 0.36s both" : "none",
+        }}
+      >
+        {["all", ...CATEGORIES].map((c, i) => (
+          <button
+            key={c}
+            className={`chip ${category===c ? "selected" : ""}`}
+            onClick={() => setCategory(c)}
+            style={{
+              fontSize:"0.78rem", padding:"0.3rem 0.75rem",
+              animation: mounted ? `chipStaggerIn 0.35s cubic-bezier(0.34,1.56,0.64,1) ${i*0.03}s both` : "none",
+            }}
+          >
+            {c === "all" ? "All" : c}
+          </button>
+        ))}
       </div>
 
       {/* ── Summary Totals ── */}
@@ -601,8 +651,21 @@ export default function Expenses() {
       ) : grouped.length === 0 ? (
         <div className="card">
           <div className="empty-state">
-            <div className="empty-state-icon anim-float"><Icon.Receipt/></div>
-            <div className="empty-state-text">No expenses found</div>
+            <div className="empty-state-icon anim-float">
+              {search ? <Icon.Search/> : <Icon.Receipt/>}
+            </div>
+            <div className="empty-state-text">
+              {search
+                ? `No results for "${search}"`
+                : category !== "all"
+                  ? `No expenses in "${category}"`
+                  : "No expenses found"}
+            </div>
+            <div className="empty-state-sub">
+              {(search || category !== "all")
+                ? "Try a different search or category"
+                : "Add your first expense above"}
+            </div>
           </div>
         </div>
       ) : grouped.map(([dateKey, dayExp], groupIdx) => {
