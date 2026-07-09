@@ -4,7 +4,7 @@ const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
 const HDR = { "Content-Type": "application/json" };
 const EXCHANGE_API = "https://v6.exchangerate-api.com/v6/0e5372f5d8757f4d8c589206/latest/INR";
 
-const CITY_EMOJIS = { "Ha Noi":"🏛️","Ha Long Bay":"⛵","Ha Long → Phu Quoc":"✈️","Phu Quoc":"🏖️","Da Nang":"🌉","Da Nang → Home":"🏠" };
+const CITY_EMOJIS = { "Phu Quoc":"🏖️","Da Nang":"🌉","Da Nang → Home":"🏠","Bengaluru → Phu Quoc":"✈️","Phu Quoc → Da Nang":"✈️" };
 const EXPENSE_CATS = ["Food & Dining","Transport","Shopping","Activities","Tips","Accommodation","Other"];
 const fmtINR = (n) => `₹${Number(n||0).toLocaleString("en-IN")}`;
 const fmtVND = (n) => `₦${Number(n||0).toLocaleString("vi-VN")}`;
@@ -85,6 +85,8 @@ const STYLES = `
     from { opacity:0; transform:translateY(-12px); }
     to   { opacity:1; transform:translateY(0); }
   }
+  @keyframes outfitIn { from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);} }
+  @keyframes appDl { 0%{transform:scale(1);}40%{transform:scale(1.18);}70%{transform:scale(0.9);}100%{transform:scale(1);} }
 `;
 
 function injectStyles() {
@@ -358,7 +360,7 @@ function TripDetail({ slug, onBack }) {
         {tab==="itinerary" && <ItineraryTab days={days} activities={activities} onToggle={async(id)=>{ await fetch(`${API_URL}/travel/activities/${id}/toggle`,{method:"PATCH",headers:HDR}); loadData(); showToast("Updated ✅"); }}/>}
         {tab==="expenses"  && <ExpensesTab trip={trip} expenses={expenses} days={days} rate={rate} onAdd={async(form)=>{ await fetch(`${API_URL}/travel/expenses`,{method:"POST",headers:HDR,body:JSON.stringify(form)}); loadData(); showToast("Expense added 💰"); }} onDelete={async(id)=>{ await fetch(`${API_URL}/travel/expenses/${id}`,{method:"DELETE",headers:HDR}); loadData(); }}/>}
         {tab==="converter" && <ConverterTab rate={rate}/>}
-        {tab==="packing"   && <PackingTab packing={packing} tripId={trip.id} onToggle={async(id)=>{ await fetch(`${API_URL}/travel/packing/${id}/toggle`,{method:"PATCH",headers:HDR}); loadData(); }} onAdd={async(form)=>{ await fetch(`${API_URL}/travel/packing`,{method:"POST",headers:HDR,body:JSON.stringify(form)}); loadData(); }} onDelete={async(id)=>{ await fetch(`${API_URL}/travel/packing/${id}`,{method:"DELETE",headers:HDR}); loadData(); }}/>}
+        {tab==="packing"   && <PackingTab tripId={trip.id} trip={trip} days={days}/>}
         {tab==="flights"   && <FlightsTab flights={flights} onUpdate={async(id,form)=>{ await fetch(`${API_URL}/travel/flights/${id}`,{method:"PATCH",headers:HDR,body:JSON.stringify(form)}); loadData(); showToast("Flight updated ✈️"); }}/>}
         {tab==="documents" && <DocumentsTab documents={documents} tripId={trip.id} onAdd={async(form)=>{ await fetch(`${API_URL}/travel/documents`,{method:"POST",headers:HDR,body:JSON.stringify(form)}); loadData(); }} onUpdate={async(id,form)=>{ await fetch(`${API_URL}/travel/documents/${id}`,{method:"PUT",headers:HDR,body:JSON.stringify(form)}); loadData(); }}/>}
       </div>
@@ -744,95 +746,448 @@ function ConverterTab({ rate }) {
   );
 }
 
-/* ── Packing Tab ── */
-function PackingTab({ packing, tripId, onToggle, onAdd, onDelete }) {
-  const [newItem, setNewItem] = useState("");
-  const [newCat, setNewCat]   = useState("General");
+/* ══════════════════════════════════════════════════════════════
+   PACKING TAB — API-driven, generic per tripId
+   ══════════════════════════════════════════════════════════════ */
+
+const CHECKLIST_DATA = {
+  "Travel Documents":["Passport (valid 6+ months)","Vietnam eVisa printout (hard copy — mandatory)","All 3 flight e-tickets printed","Hotel booking confirmations","Travel insurance policy","Pickyourtrail itinerary printed","Passport-size photos × 4 each","Pan Card / Aadhaar (for boarding)","Emergency contact card"],
+  "Clothes — Vikas":["4 × dry-fit/polo tees","2 × linen shirts (smart casual)","1 × light jacket/cardigan (Ba Na Hills!)","3 × shorts (1 swim shorts)","2 × trousers/chinos","1 × rash guard (island day)","7 × underwear + socks","1 pair sneakers","1 pair flip flops","1 pair loafers/slip-ons (Hoi An)"],
+  "Clothes — Varsha":["3 × dresses (floral, midi, maxi)","2 × tops + palazzo/pants","1 × co-ord set (casual/night market)","1 × light jacket (Ba Na Hills!)","1 × swimsuit + sarong/cover-up","1 × stole/dupatta (temples/caves)","7 × innerwear","1 pair comfortable sneakers","1 pair sandals","1 pair flip flops (beach/pool)"],
+  "Toiletries & Grooming":["Sunscreen SPF 50+ (very important!)","Mosquito repellent (cream/spray)","Toothbrush + toothpaste","Shampoo + conditioner (travel size)","Face wash + moisturiser","Deodorant × 2","Lip balm (sun/wind)","Feminine hygiene products (Varsha)","Razor + shaving gel (Vikas)","Hair ties / clips (Varsha)","Compact mirror","Makeup essentials (Varsha)"],
+  "Medicines & First Aid":["Dolo 650 / Paracetamol","Imodium / ORS (travel tummy)","Avomine (motion sickness — boat days!)","Antacid (Gelusil/Eno)","Antihistamine (Cetirizine)","Band-aids + antiseptic cream","Personal prescription medicines","Thermometer (small digital)","Eye drops (dust/pool)"],
+  "Electronics & Accessories":["Phone + charger (both phones)","Power bank (10,000+ mAh)","Universal travel adapter","Earphones/AirPods","Camera + extra SD card","Waterproof phone pouch (island day!)","Vietnam SIM (buy at PQC airport)","Selfie stick / mini tripod","Charging cables (USB-C/Lightning)"],
+  "Money & Payments":["USD cash (~$150 per person for tips/emergencies)","Forex card or international debit card","Inform your bank of international travel","Notify Niyo/HDFC travel card before travel","Keep small VND cash for local vendors"],
+  "Bags & Luggage":["1 check-in trolley bag (≤20 kg each)","1 cabin bag / backpack (≤7 kg each)","Small waterproof day bag (island/rain)","Zip-lock bags × 5 (wet clothes, snacks)","Luggage lock × 2","Luggage tags with contact info"],
+  "Miscellaneous":["Compact umbrella / rain poncho","Sunglasses × 2 (both of you)","Cap/hat (beach + safari days)","Snacks for flights (biscuits, nuts)","Reusable water bottle","Neck pillow (long KL layover!)","Wet wipes + hand sanitiser","Tissues / tissue paper rolls","Safety pins × 10","Pen × 2 (immigration forms)"],
+};
+const CAT_ICONS_MAP = {"Travel Documents":"📋","Clothes — Vikas":"👕","Clothes — Varsha":"👗","Toiletries & Grooming":"🧴","Medicines & First Aid":"💊","Electronics & Accessories":"📱","Money & Payments":"💳","Bags & Luggage":"🧳","Miscellaneous":"✨"};
+
+/* ── Weight Tracker (local only — just a calculator) ── */
+function WeightTracker() {
+  const [vikas,  setVikas]  = useState("");
+  const [varsha, setVarsha] = useState("");
+  return (
+    <div style={{background:"white",borderRadius:16,padding:"1rem",marginBottom:"1rem",border:"1px solid var(--warm-100)"}}>
+      <div style={{fontWeight:700,fontSize:"0.88rem",marginBottom:"0.25rem"}}>⚖️ Bag Weight Tracker</div>
+      <div style={{fontSize:"0.72rem",color:"var(--text-muted)",marginBottom:"0.75rem"}}>Check-in limit: 20 kg · Cabin: 7 kg each</div>
+      {[["Vikas",vikas,setVikas,"var(--blush-400)"],["Varsha",varsha,setVarsha,"var(--mauve-deep)"]].map(([name,val,set,col])=>{
+        const pct=Math.min(100,(Number(val)/20)*100);
+        const c=pct>90?"#f87171":pct>75?"#fbbf24":col;
+        return (
+          <div key={name} style={{marginBottom:"0.75rem"}}>
+            <div style={{display:"flex",justifyContent:"space-between",marginBottom:"0.3rem"}}>
+              <span style={{fontSize:"0.8rem",fontWeight:600}}>{name}</span>
+              <span style={{fontSize:"0.78rem",color:c,fontWeight:700}}>{val?`${val} / 20 kg`:"Enter weight"}</span>
+            </div>
+            <div style={{display:"flex",gap:"0.6rem",alignItems:"center"}}>
+              <div style={{flex:1,height:6,background:"var(--warm-100)",borderRadius:4,overflow:"hidden"}}>
+                <div style={{width:`${pct}%`,height:"100%",background:c,borderRadius:4,transition:"width 0.8s ease"}}/>
+              </div>
+              <input type="number" min="0" max="30" step="0.1" value={val} onChange={e=>set(e.target.value)}
+                placeholder="kg" style={{width:56,padding:"0.25rem 0.4rem",borderRadius:8,border:"1px solid var(--warm-200)",fontFamily:"'Nunito',sans-serif",fontSize:"0.8rem",textAlign:"center"}}/>
+            </div>
+            {Number(val)>20&&<div style={{fontSize:"0.7rem",color:"#f87171",marginTop:3}}>⚠️ Over! Remove {(Number(val)-20).toFixed(1)} kg</div>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ── Checklist sub-tab — API driven ── */
+function ChecklistSubTab({tripId}) {
+  const [items,     setItems]     = useState([]);
+  const [loading,   setLoading]   = useState(true);
   const [checkAnim, setCheckAnim] = useState({});
-  const [mounted, setMounted]     = useState(false);
-  useEffect(()=>setMounted(true),[]);
+  const [openCats,  setOpenCats]  = useState({});
 
-  const categories=[...new Set(packing?.map(p=>p.category)||[])];
-  const packed=packing?.filter(p=>p.packed).length||0;
-  const total=packing?.length||0;
+  const BASE = `${API_URL}/travel/trips/${tripId}/packing/checklist`;
 
-  const handleToggle=(id)=>{
-    setCheckAnim(p=>({...p,[id]:true}));
-    setTimeout(()=>setCheckAnim(p=>{const n={...p};delete n[id];return n;}),450);
-    onToggle(id);
+  useEffect(()=>{
+    fetch(BASE,{headers:HDR}).then(r=>r.ok?r.json():[]).then(data=>{
+      setItems(data);
+      // open all cats by default
+      const cats=[...new Set(data.map(i=>i.category))];
+      const o={}; cats.forEach(c=>{o[c]=true;}); setOpenCats(o);
+    }).catch(()=>{}).finally(()=>setLoading(false));
+  },[tripId]);
+
+  const toggle=async(item)=>{
+    setCheckAnim(p=>({...p,[item.id]:true}));
+    setTimeout(()=>setCheckAnim(p=>{const n={...p};delete n[item.id];return n;}),450);
+    // Optimistic
+    setItems(prev=>prev.map(i=>i.id===item.id?{...i,checked:!i.checked}:i));
+    try{ await fetch(`${BASE}/${item.id}/toggle`,{method:"PATCH",headers:HDR}); }
+    catch{ setItems(prev=>prev.map(i=>i.id===item.id?{...i,checked:!i.checked}:i)); }
   };
 
-  let packIdx=0;
+  if(loading) return <div style={{textAlign:"center",padding:"2rem"}}><div className="login-spinner" style={{margin:"0 auto",borderTopColor:"var(--blush-400)"}}/></div>;
+
+  // Group by category preserving insertion order
+  const cats=[...new Set(items.map(i=>i.category))];
+  const grouped=cats.reduce((acc,cat)=>{ acc[cat]=items.filter(i=>i.category===cat); return acc; },{});
+  const total=items.length;
+  const done=items.filter(i=>i.checked).length;
+  const pct=total>0?Math.round((done/total)*100):0;
 
   return (
     <div>
-      <div style={{background:"linear-gradient(135deg,#1a3a2a,#2d6a4f)",borderRadius:16,padding:"1rem 1.25rem",marginBottom:"1.25rem",color:"white",display:"flex",justifyContent:"space-between",alignItems:"center",animation:"heroIn 0.5s ease both"}}>
-        <div>
-          <div style={{fontFamily:"'Italiana',serif",fontSize:"1.5rem"}}>{packed}/{total}</div>
-          <div style={{fontSize:"0.7rem",color:"rgba(255,255,255,0.6)",fontFamily:"'Nunito',sans-serif"}}>items packed</div>
+      <div style={{background:"white",borderRadius:16,padding:"1rem",marginBottom:"1rem",border:"1px solid var(--warm-100)"}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"0.5rem"}}>
+          <div style={{fontWeight:700,fontSize:"0.88rem"}}>✅ Overall Progress</div>
+          <span style={{fontFamily:"'Bodoni Moda',serif",fontSize:"1.1rem",color:"var(--blush-500)",fontWeight:700}}>{pct}%</span>
         </div>
-        <div style={{width:70,height:70,position:"relative"}}>
-          <svg viewBox="0 0 70 70" style={{transform:"rotate(-90deg)"}}>
-            <circle cx="35" cy="35" r="28" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="6"/>
-            <circle cx="35" cy="35" r="28" fill="none" stroke="#4ade80" strokeWidth="6"
-              strokeDasharray={`${total>0?(packed/total)*175.9:0} 175.9`}
-              strokeLinecap="round" style={{transition:"stroke-dasharray 1s cubic-bezier(0.77,0,0.175,1)"}}/>
-          </svg>
-          <div style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:"0.78rem",fontWeight:700,color:"white"}}>
-            {total>0?Math.round((packed/total)*100):0}%
-          </div>
+        <div style={{height:7,background:"var(--warm-100)",borderRadius:4,overflow:"hidden",marginBottom:"0.4rem"}}>
+          <div style={{width:`${pct}%`,height:"100%",background:"var(--blush-400)",borderRadius:4,transition:"width 0.8s ease"}}/>
         </div>
+        <div style={{fontSize:"0.72rem",color:"var(--text-muted)"}}>{done} of {total} items packed</div>
       </div>
 
-      <div style={{display:"flex",gap:"0.5rem",marginBottom:"1rem"}}>
-        <input className="form-input" value={newItem} onChange={e=>setNewItem(e.target.value)}
-          onKeyDown={e=>{ if(e.key==="Enter"&&newItem.trim()){ onAdd({tripId,item:newItem.trim(),category:newCat}); setNewItem(""); }}}
-          placeholder="Add item..." style={{flex:1}}/>
-        <select className="form-select" value={newCat} onChange={e=>setNewCat(e.target.value)} style={{width:120}}>
-          {["Documents","Clothing","Toiletries","Electronics","Accessories","Money","General"].map(c=><option key={c}>{c}</option>)}
-        </select>
-        <button onClick={()=>{ if(newItem.trim()){ onAdd({tripId,item:newItem.trim(),category:newCat}); setNewItem(""); }}}
-          className="btn btn-primary btn-sm" style={{flexShrink:0}}>+ Add</button>
-      </div>
+      <WeightTracker/>
 
-      {categories.map((cat,ci)=>(
-        <div key={cat} style={{marginBottom:"1.25rem"}}>
-          <div style={{fontSize:"0.7rem",fontWeight:700,color:"var(--text-muted)",textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:"0.5rem",animation:mounted?`travelTabIn 0.35s ease ${ci*0.06}s both`:"none"}}>{cat}</div>
-          <div style={{display:"flex",flexDirection:"column",gap:"0.4rem"}}>
-            {packing?.filter(p=>p.category===cat).map(p=>{
-              const delay=`${0.04+(packIdx++)*0.035}s`;
-              return (
-                <div key={p.id} style={{
-                  display:"flex",alignItems:"center",gap:"0.75rem",
-                  padding:"0.65rem 0.9rem",borderRadius:12,
-                  background:p.packed?"rgba(74,222,128,0.06)":"white",
-                  border:`1px solid ${p.packed?"rgba(74,222,128,0.2)":"var(--warm-100)"}`,
-                  boxShadow:"0 1px 4px rgba(0,0,0,0.04)",
-                  animation:mounted?`packItemIn 0.35s ease ${delay} both`:"none",
-                  transition:"background 0.2s ease, border-color 0.2s ease",
-                }}>
-                  <button onClick={()=>handleToggle(p.id)}
-                    style={{
-                      width:22,height:22,borderRadius:"50%",flexShrink:0,border:"none",cursor:"pointer",
-                      background:p.packed?"#4ade80":"transparent",
-                      border:`2px solid ${p.packed?"#4ade80":"var(--warm-300)"}`,
-                      display:"flex",alignItems:"center",justifyContent:"center",
-                      color:"white",fontSize:"0.65rem",
-                      transition:"background 0.2s ease, border-color 0.2s ease",
-                      animation:checkAnim[p.id]?"packCheckBounce 0.45s cubic-bezier(0.34,1.56,0.64,1)":"none",
-                    }}>
-                    {p.packed?"✓":""}
-                  </button>
-                  <span style={{flex:1,fontSize:"0.88rem",color:p.packed?"var(--text-muted)":"var(--text-dark)",textDecoration:p.packed?"line-through":"none",transition:"color 0.2s ease"}}>{p.item}</span>
-                  <button onClick={()=>onDelete(p.id)} style={{background:"none",border:"none",cursor:"pointer",color:"var(--text-muted)",fontSize:"0.8rem",opacity:0.4,transition:"opacity 0.15s"}}
-                    onMouseEnter={e=>e.currentTarget.style.opacity="0.8"}
-                    onMouseLeave={e=>e.currentTarget.style.opacity="0.4"}>✕</button>
+      {Object.entries(grouped).map(([cat,catItems],ci)=>{
+        const catDone=catItems.filter(i=>i.checked).length;
+        const isOpen=openCats[cat]!==false;
+        return (
+          <div key={cat} style={{marginBottom:"0.6rem",animation:`dayCardIn 0.4s ease ${ci*0.04}s both`}}>
+            <button onClick={()=>setOpenCats(p=>({...p,[cat]:!isOpen}))} style={{
+              width:"100%",background:"white",border:`1.5px solid ${isOpen?"var(--blush-200)":"var(--warm-100)"}`,
+              borderRadius:isOpen?"12px 12px 0 0":12,padding:"0.8rem 1rem",cursor:"pointer",
+              textAlign:"left",display:"flex",alignItems:"center",gap:"0.65rem",transition:"all 0.2s ease",
+            }}>
+              <span style={{fontSize:"1.1rem"}}>{CAT_ICONS_MAP[cat]||"📦"}</span>
+              <div style={{flex:1}}>
+                <div style={{fontWeight:700,fontSize:"0.85rem",color:"var(--text-dark)"}}>{cat}</div>
+                <div style={{fontSize:"0.68rem",color:"var(--text-soft)"}}>{catDone}/{catItems.length} packed</div>
+              </div>
+              <div style={{width:34,height:34,position:"relative",flexShrink:0}}>
+                <svg viewBox="0 0 34 34" style={{transform:"rotate(-90deg)"}}>
+                  <circle cx="17" cy="17" r="13" fill="none" stroke="var(--warm-100)" strokeWidth="3"/>
+                  <circle cx="17" cy="17" r="13" fill="none"
+                    stroke={catDone===catItems.length?"var(--sage)":"var(--blush-300)"} strokeWidth="3"
+                    strokeDasharray={`${catItems.length>0?(catDone/catItems.length)*81.68:0} 81.68`}
+                    strokeLinecap="round" style={{transition:"stroke-dasharray 0.6s ease"}}/>
+                </svg>
+                <div style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:"0.52rem",fontWeight:700,color:"var(--text-dark)"}}>
+                  {catItems.length>0?Math.round((catDone/catItems.length)*100):0}%
                 </div>
-              );
-            })}
+              </div>
+              <span style={{color:"var(--text-muted)",fontSize:"0.82rem",transition:"transform 0.25s ease",transform:isOpen?"rotate(180deg)":"rotate(0)",flexShrink:0}}>▼</span>
+            </button>
+            {isOpen&&(
+              <div style={{background:"white",border:"1.5px solid var(--blush-200)",borderTop:"none",borderRadius:"0 0 12px 12px",padding:"0.4rem 1rem 0.6rem"}}>
+                {catItems.map((item,ii)=>(
+                  <button key={item.id} onClick={()=>toggle(item)} style={{
+                    width:"100%",display:"flex",alignItems:"center",gap:"0.6rem",
+                    padding:"0.48rem 0.4rem",background:"none",border:"none",cursor:"pointer",textAlign:"left",
+                    borderBottom:ii<catItems.length-1?"1px solid var(--warm-50)":"none",
+                  }}>
+                    <div style={{
+                      width:19,height:19,borderRadius:"50%",flexShrink:0,
+                      border:`2px solid ${item.checked?"#4ade80":"var(--warm-300)"}`,
+                      background:item.checked?"#4ade80":"transparent",
+                      display:"flex",alignItems:"center",justifyContent:"center",
+                      color:"white",fontSize:"0.6rem",transition:"all 0.2s ease",
+                      animation:checkAnim[item.id]?"packCheckBounce 0.45s cubic-bezier(0.34,1.56,0.64,1)":"none",
+                    }}>{item.checked?"✓":""}</div>
+                    <span style={{fontSize:"0.8rem",flex:1,lineHeight:1.4,color:item.checked?"var(--text-muted)":"var(--text-dark)",textDecoration:item.checked?"line-through":"none",transition:"all 0.2s ease"}}>{item.item}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ── Outfit sub-tab — API driven ── */
+function OutfitSubTab({tripId, person, days}) {
+  const [outfits,  setOutfits]  = useState([]);
+  const [loading,  setLoading]  = useState(true);
+  const [adding,   setAdding]   = useState(null); // {dayNum, section}
+  const [newText,  setNewText]  = useState("");
+  const [openDay,  setOpenDay]  = useState(days?.[0]?.dayNumber||1);
+  const [saving,   setSaving]   = useState(false);
+
+  const BASE = `${API_URL}/travel/trips/${tripId}/packing/outfits`;
+  const color = person==="Vikas"?"var(--blush-500)":"var(--mauve-deep)";
+
+  useEffect(()=>{
+    fetch(`${BASE}?person=${person}`,{headers:HDR})
+      .then(r=>r.ok?r.json():[]).then(setOutfits).catch(()=>[])
+      .finally(()=>setLoading(false));
+  },[tripId,person]);
+
+  const addOutfit=async()=>{
+    if(!newText.trim()||!adding||saving) return;
+    setSaving(true);
+    try{
+      const res=await fetch(BASE,{method:"POST",headers:HDR,body:JSON.stringify({
+        person, dayNumber:adding.dayNum, section:adding.section, outfit:newText.trim()
+      })});
+      const saved=await res.json();
+      setOutfits(prev=>[...prev,saved]);
+    }catch{}
+    setNewText(""); setAdding(null); setSaving(false);
+  };
+
+  const removeOutfit=async(id)=>{
+    setOutfits(prev=>prev.filter(o=>o.id!==id));
+    try{ await fetch(`${BASE}/${id}`,{method:"DELETE",headers:HDR}); }catch{}
+  };
+
+  const getOutfits=(dayNum,section)=>outfits.filter(o=>o.dayNumber===dayNum&&o.section===section);
+  const total=outfits.length;
+
+  if(loading) return <div style={{textAlign:"center",padding:"2rem"}}><div className="login-spinner" style={{margin:"0 auto",borderTopColor:"var(--blush-400)"}}/></div>;
+
+  return (
+    <div>
+      <div style={{background:color+"18",border:`1px solid ${color}30`,borderRadius:14,padding:"0.85rem 1rem",marginBottom:"1rem",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+        <div>
+          <div style={{fontWeight:700,fontSize:"0.95rem",color}}>{person==="Vikas"?"👔":"👗"} {person}'s Outfits</div>
+          <div style={{fontSize:"0.72rem",color:"var(--text-muted)"}}>{days?.length||0} days · {total} outfit{total!==1?"s":""} planned</div>
+        </div>
+        <div style={{fontFamily:"'Bodoni Moda',serif",fontSize:"2.2rem",color,opacity:0.25}}>{total}</div>
+      </div>
+
+      {(days||[]).map((day,di)=>{
+        const isOpen=openDay===day.dayNumber;
+        const inside=getOutfits(day.dayNumber,"inside");
+        const outside=getOutfits(day.dayNumber,"outside");
+        const dayTotal=inside.length+outside.length;
+        // Format date from startDate + dayNumber
+        return (
+          <div key={day.id||day.dayNumber} style={{marginBottom:"0.5rem",animation:`dayCardIn 0.4s ease ${di*0.04}s both`}}>
+            <button onClick={()=>setOpenDay(isOpen?null:day.dayNumber)} style={{
+              width:"100%",background:"white",border:`1.5px solid ${isOpen?color+"60":"var(--warm-100)"}`,
+              borderRadius:isOpen?"12px 12px 0 0":12,padding:"0.75rem 1rem",cursor:"pointer",
+              textAlign:"left",display:"flex",alignItems:"center",gap:"0.65rem",transition:"all 0.2s ease",
+            }}>
+              <div style={{width:34,height:34,borderRadius:9,flexShrink:0,background:isOpen?color:"var(--warm-50)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"0.82rem",fontWeight:800,color:isOpen?"white":"var(--text-dark)",transition:"all 0.2s"}}>
+                {day.dayNumber}
+              </div>
+              <div style={{flex:1}}>
+                <div style={{fontWeight:700,fontSize:"0.85rem",color:"var(--text-dark)"}}>Day {day.dayNumber} · {day.title}</div>
+                <div style={{fontSize:"0.68rem",color:"var(--text-soft)"}}>{day.city} · {dayTotal>0?`${dayTotal} outfit${dayTotal!==1?"s":""}`:"Nothing planned yet"}</div>
+              </div>
+              <span style={{color:"var(--text-muted)",fontSize:"0.82rem",transition:"transform 0.25s ease",transform:isOpen?"rotate(180deg)":"rotate(0)",flexShrink:0}}>▼</span>
+            </button>
+
+            {isOpen&&(
+              <div style={{background:"white",border:`1.5px solid ${color}60`,borderTop:"none",borderRadius:"0 0 12px 12px",padding:"0.75rem 1rem",animation:"outfitIn 0.3s ease both"}}>
+                {[{s:"inside",label:"🏨 Inside Hotel",sub:"Loungewear, PJs, room outfit"},{s:"outside",label:"🌴 Outside Hotel",sub:"Activities, sightseeing, dining"}].map(({s,label,sub})=>{
+                  const sectionItems=getOutfits(day.dayNumber,s);
+                  const isAdding=adding?.dayNum===day.dayNumber&&adding?.section===s;
+                  return (
+                    <div key={s} style={{marginBottom:"0.75rem"}}>
+                      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"0.4rem"}}>
+                        <div>
+                          <div style={{fontSize:"0.78rem",fontWeight:700,color}}>{label}</div>
+                          <div style={{fontSize:"0.62rem",color:"var(--text-muted)"}}>{sub}</div>
+                        </div>
+                        <button onClick={()=>{setAdding({dayNum:day.dayNumber,section:s});setNewText("");}}
+                          style={{background:color+"18",border:"none",borderRadius:7,padding:"0.2rem 0.55rem",cursor:"pointer",color,fontSize:"0.7rem",fontWeight:700,fontFamily:"'Nunito',sans-serif"}}>
+                          + Add
+                        </button>
+                      </div>
+                      {sectionItems.length===0&&!isAdding&&(
+                        <div style={{fontSize:"0.72rem",color:"var(--text-muted)",fontStyle:"italic",padding:"0.2rem 0"}}>No outfit yet</div>
+                      )}
+                      {sectionItems.map(o=>(
+                        <div key={o.id} style={{display:"flex",alignItems:"center",gap:"0.5rem",padding:"0.38rem 0.6rem",borderRadius:8,background:"var(--warm-50)",marginBottom:"0.28rem",animation:"outfitIn 0.25s ease both"}}>
+                          <span style={{fontSize:"0.85rem",flexShrink:0}}>{person==="Vikas"?"👔":"👗"}</span>
+                          <span style={{flex:1,fontSize:"0.8rem",color:"var(--text-dark)"}}>{o.outfit}</span>
+                          <button onClick={()=>removeOutfit(o.id)} style={{background:"none",border:"none",cursor:"pointer",color:"var(--text-muted)",fontSize:"0.72rem",opacity:0.45,transition:"opacity 0.15s"}}
+                            onMouseEnter={e=>e.currentTarget.style.opacity="1"} onMouseLeave={e=>e.currentTarget.style.opacity="0.45"}>✕</button>
+                        </div>
+                      ))}
+                      {isAdding&&(
+                        <div style={{display:"flex",gap:"0.35rem",marginTop:"0.25rem",animation:"outfitIn 0.22s ease both"}}>
+                          <input autoFocus className="form-input" style={{flex:1,padding:"0.38rem 0.6rem",fontSize:"0.8rem"}}
+                            placeholder={person==="Vikas"?"e.g. Blue linen shirt + chinos":"e.g. Floral midi dress"}
+                            value={newText} onChange={e=>setNewText(e.target.value)}
+                            onKeyDown={e=>{if(e.key==="Enter")addOutfit();if(e.key==="Escape")setAdding(null);}}/>
+                          <button onClick={addOutfit} disabled={saving} className="btn btn-primary btn-sm" style={{flexShrink:0}}>✓</button>
+                          <button onClick={()=>setAdding(null)} className="btn btn-ghost btn-sm" style={{flexShrink:0}}>✕</button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ── Apps sub-tab — API driven ── */
+function AppsSubTab({tripId}) {
+  const [apps,    setApps]    = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [anim,    setAnim]    = useState(null);
+
+  const BASE = `${API_URL}/travel/trips/${tripId}/packing/apps`;
+
+  useEffect(()=>{
+    fetch(BASE,{headers:HDR}).then(r=>r.ok?r.json():[]).then(setApps).catch(()=>[]).finally(()=>setLoading(false));
+  },[tripId]);
+
+  const toggle=async(app)=>{
+    setAnim(app.id); setTimeout(()=>setAnim(null),400);
+    setApps(prev=>prev.map(a=>a.id===app.id?{...a,downloaded:!a.downloaded}:a));
+    try{ await fetch(`${BASE}/${app.id}/toggle`,{method:"PATCH",headers:HDR}); }
+    catch{ setApps(prev=>prev.map(a=>a.id===app.id?{...a,downloaded:!a.downloaded}:a)); }
+  };
+
+  if(loading) return <div style={{textAlign:"center",padding:"2rem"}}><div className="login-spinner" style={{margin:"0 auto",borderTopColor:"var(--blush-400)"}}/></div>;
+
+  const dlCount=apps.filter(a=>a.downloaded).length;
+
+  // App metadata for display (icon + desc) — keyed by name
+  const APP_META = {
+    "Grab":             {icon:"🚗",  desc:"Taxi & food delivery. Essential everywhere!",          priority:true},
+    "Google Maps":      {icon:"🗺️",  desc:"Download offline maps before flying",                 priority:true},
+    "Google Translate": {icon:"🌐",  desc:"Download local language offline",                     priority:true},
+    "AirAsia / VietJet":{icon:"✈️",  desc:"Check-in and boarding pass access",                   priority:true},
+    "eVisa Portal":     {icon:"🛂",  desc:"Screenshot your approved eVisa and save offline",     priority:true},
+    "XE Currency":      {icon:"💱",  desc:"Real-time currency conversion",                       priority:false},
+    "Klook":            {icon:"🎡",  desc:"Backup option to book activities on the go",          priority:false},
+    "WhatsApp":         {icon:"💬",  desc:"Keep your travel agent's number saved",               priority:false},
+  };
+
+  const priorityApps=apps.filter(a=>APP_META[a.appName]?.priority!==false);
+  const goodApps=apps.filter(a=>APP_META[a.appName]?.priority===false);
+
+  return (
+    <div>
+      <div style={{background:"white",borderRadius:14,padding:"0.9rem 1rem",marginBottom:"1rem",border:"1px solid var(--warm-100)"}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"0.5rem"}}>
+          <div style={{fontWeight:700,fontSize:"0.88rem"}}>📲 App Downloads</div>
+          <span style={{fontSize:"0.78rem",fontWeight:700,color:"var(--sage-deep)"}}>{dlCount}/{apps.length} done</span>
+        </div>
+        <div style={{height:6,background:"var(--warm-100)",borderRadius:4,overflow:"hidden"}}>
+          <div style={{width:`${apps.length>0?(dlCount/apps.length)*100:0}%`,height:"100%",background:"var(--sage)",borderRadius:4,transition:"width 0.6s ease"}}/>
+        </div>
+        <div style={{fontSize:"0.7rem",color:"var(--text-muted)",marginTop:"0.4rem"}}>Download all before flying — some need offline setup!</div>
+      </div>
+
+      {priorityApps.length>0&&<div style={{fontSize:"0.65rem",fontWeight:700,color:"var(--blush-500)",textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:"0.4rem"}}>🔴 Must Have</div>}
+      {priorityApps.map((app,i)=>{ const m=APP_META[app.appName]||{icon:"📱",desc:""}; return (
+        <div key={app.id} style={{display:"flex",alignItems:"center",gap:"0.65rem",padding:"0.7rem 0.9rem",marginBottom:"0.4rem",background:app.downloaded?"rgba(74,222,128,0.06)":"white",border:`1px solid ${app.downloaded?"rgba(74,222,128,0.25)":"var(--warm-100)"}`,borderRadius:13,transition:"all 0.2s ease",animation:`packItemIn 0.35s ease ${i*0.05}s both`}}>
+          <span style={{fontSize:"1.3rem",flexShrink:0}}>{m.icon}</span>
+          <div style={{flex:1}}>
+            <div style={{fontSize:"0.85rem",fontWeight:700,color:app.downloaded?"var(--text-muted)":"var(--text-dark)",textDecoration:app.downloaded?"line-through":"none"}}>{app.appName}</div>
+            <div style={{fontSize:"0.68rem",color:"var(--text-muted)",lineHeight:1.4}}>{m.desc}</div>
+          </div>
+          <button onClick={()=>toggle(app)} style={{width:26,height:26,borderRadius:"50%",border:"none",cursor:"pointer",background:app.downloaded?"var(--sage)":"var(--warm-100)",color:app.downloaded?"white":"var(--text-muted)",fontSize:"0.68rem",display:"flex",alignItems:"center",justifyContent:"center",transition:"all 0.2s",animation:anim===app.id?"appDl 0.4s cubic-bezier(0.34,1.56,0.64,1)":"none"}}>
+            {app.downloaded?"✓":"↓"}
+          </button>
+        </div>
+      );})}
+
+      {goodApps.length>0&&<div style={{fontSize:"0.65rem",fontWeight:700,color:"var(--text-muted)",textTransform:"uppercase",letterSpacing:"0.1em",margin:"0.75rem 0 0.4rem"}}>🟡 Good to Have</div>}
+      {goodApps.map((app,i)=>{ const m=APP_META[app.appName]||{icon:"📱",desc:""}; return (
+        <div key={app.id} style={{display:"flex",alignItems:"center",gap:"0.65rem",padding:"0.7rem 0.9rem",marginBottom:"0.4rem",background:app.downloaded?"rgba(74,222,128,0.06)":"white",border:`1px solid ${app.downloaded?"rgba(74,222,128,0.25)":"var(--warm-100)"}`,borderRadius:13,transition:"all 0.2s ease",animation:`packItemIn 0.35s ease ${(i+5)*0.05}s both`}}>
+          <span style={{fontSize:"1.3rem",flexShrink:0}}>{m.icon}</span>
+          <div style={{flex:1}}>
+            <div style={{fontSize:"0.85rem",fontWeight:700,color:app.downloaded?"var(--text-muted)":"var(--text-dark)",textDecoration:app.downloaded?"line-through":"none"}}>{app.appName}</div>
+            <div style={{fontSize:"0.68rem",color:"var(--text-muted)",lineHeight:1.4}}>{m.desc}</div>
+          </div>
+          <button onClick={()=>toggle(app)} style={{width:26,height:26,borderRadius:"50%",border:"none",cursor:"pointer",background:app.downloaded?"var(--sage)":"var(--warm-100)",color:app.downloaded?"white":"var(--text-muted)",fontSize:"0.68rem",display:"flex",alignItems:"center",justifyContent:"center",transition:"all 0.2s",animation:anim===app.id?"appDl 0.4s cubic-bezier(0.34,1.56,0.64,1)":"none"}}>
+            {app.downloaded?"✓":"↓"}
+          </button>
+        </div>
+      );})}
+    </div>
+  );
+}
+
+/* ── Tips sub-tab — generic travel tips ── */
+function TipsSubTab({trip}) {
+  const tips=[
+    ["💵","Tip well for good service — check local tipping norms before flying"],
+    ["🛂","Keep visa printout + passport ready at immigration at all times"],
+    ["🚿","Tap water may not be drinkable — buy bottled water everywhere"],
+    ["🥾","Remove shoes at temples, religious sites & some restaurants"],
+    ["📸","Ask before photographing locals — always a good practice"],
+    ["🤝","Bargain at local markets — start at 40–50% of quoted price"],
+    ["🌙","Night markets are best visited 6–11 PM — great street food!"],
+    ["💊","Take motion sickness tablets 30 min BEFORE any boat rides"],
+    ["🔋","Keep power bank fully charged every night — long activity days"],
+    ["💳","Inform your bank of travel dates to avoid card blocks abroad"],
+  ];
+  return (
+    <div>
+      {trip&&(
+        <div style={{background:"linear-gradient(135deg,rgba(168,197,181,0.12),rgba(196,181,212,0.08))",border:"1px solid rgba(168,197,181,0.3)",borderRadius:16,padding:"1rem",marginBottom:"1rem"}}>
+          <div style={{fontWeight:700,fontSize:"0.88rem",color:"var(--sage-deep)",marginBottom:"0.5rem"}}>🗺️ {trip.title}</div>
+          <div style={{fontSize:"0.8rem",color:"var(--text-soft)"}}>{trip.destination}</div>
+          <div style={{fontSize:"0.72rem",color:"var(--text-muted)",marginTop:"0.25rem"}}>
+            {new Date(trip.startDate).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})} →{" "}
+            {new Date(trip.endDate).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}
           </div>
         </div>
-      ))}
+      )}
+      <div style={{background:"white",borderRadius:16,padding:"1rem",border:"1px solid var(--warm-100)"}}>
+        <div style={{fontWeight:700,fontSize:"0.88rem",marginBottom:"0.75rem"}}>💡 General Travel Tips</div>
+        {tips.map(([icon,tip],i)=>(
+          <div key={i} style={{display:"flex",gap:"0.55rem",alignItems:"flex-start",padding:"0.45rem 0",borderBottom:i<tips.length-1?"1px solid var(--warm-50)":"none"}}>
+            <span style={{fontSize:"0.92rem",flexShrink:0,marginTop:1}}>{icon}</span>
+            <span style={{fontSize:"0.8rem",color:"var(--text-soft)",lineHeight:1.5}}>{tip}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ── Main PackingTab — receives tripId + days from TripDetail ── */
+function PackingTab({ tripId, trip, days }) {
+  const [packTab, setPackTab] = useState("checklist");
+  const [mounted, setMounted] = useState(false);
+  useEffect(()=>setMounted(true),[]);
+
+  const PACK_TABS=[
+    {key:"checklist", label:"✅ Checklist"},
+    {key:"vikas",     label:"👔 Vikas"},
+    {key:"varsha",    label:"👗 Varsha"},
+    {key:"apps",      label:"📲 Apps"},
+    {key:"tips",      label:"💡 Tips"},
+  ];
+
+  return (
+    <div>
+      {/* Sub-tabs */}
+      <div style={{display:"flex",gap:"0.3rem",overflowX:"auto",paddingBottom:"0.25rem",marginBottom:"1rem"}}>
+        {PACK_TABS.map((t,i)=>(
+          <button key={t.key} onClick={()=>setPackTab(t.key)} style={{
+            flexShrink:0,padding:"0.42rem 0.8rem",borderRadius:18,border:"none",cursor:"pointer",
+            fontFamily:"'Nunito',sans-serif",fontWeight:700,fontSize:"0.74rem",
+            background:packTab===t.key?"var(--blush-500)":"var(--warm-50)",
+            color:packTab===t.key?"white":"var(--text-soft)",
+            boxShadow:packTab===t.key?"0 3px 10px rgba(196,77,138,0.28)":"none",
+            transition:"all 0.22s cubic-bezier(0.34,1.56,0.64,1)",
+            transform:packTab===t.key?"scale(1.04)":"scale(1)",
+            animation:mounted?`travelTabIn 0.35s ease ${i*0.04}s both`:"none",
+          }}>{t.label}</button>
+        ))}
+      </div>
+
+      {/* Sub-tab content — all receive tripId, fully API driven */}
+      <div key={`${tripId}-${packTab}`} style={{animation:"tabContentIn 0.3s ease both"}}>
+        {packTab==="checklist" && <ChecklistSubTab tripId={tripId}/>}
+        {packTab==="vikas"     && <OutfitSubTab tripId={tripId} person="Vikas"  days={days}/>}
+        {packTab==="varsha"    && <OutfitSubTab tripId={tripId} person="Varsha" days={days}/>}
+        {packTab==="apps"      && <AppsSubTab   tripId={tripId}/>}
+        {packTab==="tips"      && <TipsSubTab   trip={trip}/>}
+      </div>
     </div>
   );
 }
