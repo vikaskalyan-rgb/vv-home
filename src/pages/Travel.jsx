@@ -4,10 +4,10 @@ const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
 const HDR = { "Content-Type": "application/json" };
 const EXCHANGE_API = "https://v6.exchangerate-api.com/v6/0e5372f5d8757f4d8c589206/latest/INR";
 
-const CITY_EMOJIS = { "Phu Quoc":"🏖️","Da Nang":"🌉","Da Nang → Home":"🏠","Bengaluru → Phu Quoc":"✈️","Phu Quoc → Da Nang":"✈️" };
+const CITY_EMOJIS = { "Phu Quoc":"🏖️","Da Nang":"🌉","Chennai":"🏙️","Kuala Lumpur":"🌆","Bangkok":"🌃","Home":"🏠" };
 const EXPENSE_CATS = ["Food & Dining","Transport","Shopping","Activities","Tips","Accommodation","Other"];
 const fmtINR = (n) => `₹${Number(n||0).toLocaleString("en-IN")}`;
-const fmtVND = (n) => `₦${Number(n||0).toLocaleString("vi-VN")}`;
+const fmtForeign = (n, symbol="") => `${symbol}${Number(n||0).toLocaleString()}`;
 
 /* ── Inject keyframes once ── */
 const STYLES = `
@@ -263,8 +263,14 @@ function TripDetail({ slug, onBack }) {
   useEffect(()=>{ loadData(); },[loadData]);
 
   useEffect(()=>{
-    fetch(EXCHANGE_API).then(r=>r.ok?r.json():null).then(d=>{ if(d?.conversion_rates?.VND) setRate(d.conversion_rates.VND); }).catch(()=>setRate(347));
-  },[]);
+    if(!data) return;
+    const code = data.trip.currencyCode || "VND";
+    const fallback = Number(data.trip.fallbackRate || 347);
+    fetch(`https://v6.exchangerate-api.com/v6/0e5372f5d8757f4d8c589206/latest/INR`)
+      .then(r=>r.ok?r.json():null)
+      .then(d=>{ if(d?.conversion_rates?.[code]) setRate(d.conversion_rates[code]); else setRate(fallback); })
+      .catch(()=>setRate(fallback));
+  },[data]);
 
   useEffect(()=>{
     if(data){
@@ -359,7 +365,7 @@ function TripDetail({ slug, onBack }) {
         {tab==="dashboard" && <DashboardTab trip={trip} days={days} activities={activities} expenses={expenses} flights={flights} budget={budget} spent={spent} remaining={remaining} spentPct={spentPct} rate={rate}/>}
         {tab==="itinerary" && <ItineraryTab days={days} activities={activities} onToggle={async(id)=>{ await fetch(`${API_URL}/travel/activities/${id}/toggle`,{method:"PATCH",headers:HDR}); loadData(); showToast("Updated ✅"); }}/>}
         {tab==="expenses"  && <ExpensesTab trip={trip} expenses={expenses} days={days} rate={rate} onAdd={async(form)=>{ await fetch(`${API_URL}/travel/expenses`,{method:"POST",headers:HDR,body:JSON.stringify(form)}); loadData(); showToast("Expense added 💰"); }} onDelete={async(id)=>{ await fetch(`${API_URL}/travel/expenses/${id}`,{method:"DELETE",headers:HDR}); loadData(); }}/>}
-        {tab==="converter" && <ConverterTab rate={rate}/>}
+        {tab==="converter" && <ConverterTab rate={rate} trip={trip}/>}
         {tab==="packing"   && <PackingTab tripId={trip.id} trip={trip} days={days}/>}
         {tab==="flights"   && <FlightsTab flights={flights} onUpdate={async(id,form)=>{ await fetch(`${API_URL}/travel/flights/${id}`,{method:"PATCH",headers:HDR,body:JSON.stringify(form)}); loadData(); showToast("Flight updated ✈️"); }}/>}
         {tab==="documents" && <DocumentsTab documents={documents} tripId={trip.id} onAdd={async(form)=>{ await fetch(`${API_URL}/travel/documents`,{method:"POST",headers:HDR,body:JSON.stringify(form)}); loadData(); }} onUpdate={async(id,form)=>{ await fetch(`${API_URL}/travel/documents/${id}`,{method:"PUT",headers:HDR,body:JSON.stringify(form)}); loadData(); }}/>}
@@ -392,7 +398,7 @@ function DashboardTab({ trip, days, activities, expenses, flights, budget, spent
         boxShadow:"0 8px 32px rgba(0,0,0,0.2)",
         animation:"heroIn 0.5s cubic-bezier(0.0,0.0,0.2,1) both",
       }}>
-        <div style={{fontSize:"0.7rem",color:"rgba(255,255,255,0.55)",fontFamily:"'Nunito',sans-serif",textTransform:"uppercase",letterSpacing:"0.15em",marginBottom:"0.5rem"}}>Vietnam Honeymoon</div>
+        <div style={{fontSize:"0.7rem",color:"rgba(255,255,255,0.55)",fontFamily:"'Nunito',sans-serif",textTransform:"uppercase",letterSpacing:"0.15em",marginBottom:"0.5rem"}}>{trip.title}</div>
         <div style={{
           fontFamily:"'Italiana',serif",fontSize:"3rem",color:"white",lineHeight:1,
           animation:"countdownPulse 3s ease-in-out infinite",
@@ -411,7 +417,7 @@ function DashboardTab({ trip, days, activities, expenses, flights, budget, spent
           ["💰","Budget Left",fmtINR(remaining),remaining<0?"#f87171":"#4ade80","0.1s"],
           ["✅","Activities Done",`${completedCount}/${totalCount}`,"var(--blush-400)","0.17s"],
           ["✈️","Flights to Book",unbooked>0?`${unbooked} pending`:"All booked ✅",unbooked>0?"#fbbf24":"#4ade80","0.24s"],
-          ["💱","Live Rate",rate?`1 INR = ${rate?.toFixed(0)} VND`:"Loading...","var(--mauve-deep)","0.31s"],
+          ["💱","Live Rate",rate?`1 INR = ${rate?.toFixed(0)} ${trip.currencyCode||""}`:trip.currencyCode||"N/A","var(--mauve-deep)","0.31s"],
         ].map(([icon,label,val,color,delay])=>(
           <div key={label} style={{
             background:"white",borderRadius:16,padding:"1rem",
@@ -472,7 +478,7 @@ function DashboardTab({ trip, days, activities, expenses, flights, budget, spent
               </div>
               <div style={{textAlign:"right"}}>
                 <div style={{fontSize:"0.85rem",fontWeight:700,color:"var(--blush-500)"}}>{fmtINR(e.amountInr)}</div>
-                <div style={{fontSize:"0.65rem",color:"var(--text-muted)"}}>{fmtVND(e.amountVnd)}</div>
+                <div style={{fontSize:"0.65rem",color:"var(--text-muted)"}}>{fmtForeign(e.amountVnd, trip?.currencySymbol||"")}</div>
               </div>
             </div>
           ))}
@@ -581,11 +587,17 @@ function ExpensesTab({ trip, expenses, days, rate, onAdd, onDelete }) {
   const [modal, setModal] = useState(false);
   const [mounted, setMounted] = useState(false);
   useEffect(()=>setMounted(true),[]);
+
+  const cc   = trip.currencyCode   || "VND";
+  const cs   = trip.currencySymbol || "₫";
+  const cn   = trip.currencyName   || "Local Currency";
+  const fb   = Number(trip.fallbackRate || 347);
+
   const [form, setForm] = useState({
     tripId:trip.id,dayNumber:"",person:"Vikas",description:"",
-    amountVnd:"",amountInrInput:"",inputCurrency:"VND",
+    amountVnd:"",amountInrInput:"",inputCurrency:cc,
     category:"Food & Dining",date:new Date().toISOString().split("T")[0],
-    exchangeRate:rate||347
+    exchangeRate:rate||fb
   });
 
   const total=expenses?.reduce((s,e)=>s+Number(e.amountInr||0),0)||0;
@@ -607,11 +619,11 @@ function ExpensesTab({ trip, expenses, days, rate, onAdd, onDelete }) {
         </div>
       </div>
 
-      <button onClick={()=>{ setForm(p=>({...p,exchangeRate:rate||347,tripId:trip.id})); setModal(true); }}
+      <button onClick={()=>{ setForm(p=>({...p,exchangeRate:rate||fb,tripId:trip.id,inputCurrency:cc})); setModal(true); }}
         style={{width:"100%",padding:"0.85rem",background:"var(--blush-500)",border:"none",borderRadius:14,color:"white",fontWeight:700,fontSize:"0.9rem",cursor:"pointer",fontFamily:"'Nunito',sans-serif",marginBottom:"1rem",boxShadow:"0 4px 16px rgba(196,77,138,0.3)",transition:"all 0.2s cubic-bezier(0.34,1.56,0.64,1)"}}
         onMouseEnter={e=>{ e.currentTarget.style.transform="translateY(-1px)"; e.currentTarget.style.boxShadow="0 6px 22px rgba(196,77,138,0.4)"; }}
         onMouseLeave={e=>{ e.currentTarget.style.transform="translateY(0)"; e.currentTarget.style.boxShadow="0 4px 16px rgba(196,77,138,0.3)"; }}>
-        + Add Expense in VND
+        + Add Expense in {cc}
       </button>
 
       <div style={{display:"flex",flexDirection:"column",gap:"0.6rem"}}>
@@ -634,7 +646,7 @@ function ExpensesTab({ trip, expenses, days, rate, onAdd, onDelete }) {
             </div>
             <div style={{textAlign:"right",flexShrink:0}}>
               <div style={{fontWeight:700,color:"var(--blush-500)",fontSize:"0.92rem"}}>{fmtINR(e.amountInr)}</div>
-              <div style={{fontSize:"0.65rem",color:"var(--text-muted)"}}>{Number(e.amountVnd).toLocaleString()} ₫</div>
+              <div style={{fontSize:"0.65rem",color:"var(--text-muted)"}}>{fmtForeign(e.amountVnd, cs)}</div>
             </div>
             <button onClick={()=>onDelete(e.id)} style={{background:"none",border:"none",cursor:"pointer",color:"var(--text-muted)",fontSize:"0.8rem",padding:"0 4px",transition:"color 0.15s ease",opacity:0.5}}
               onMouseEnter={e2=>e2.currentTarget.style.opacity="1"}
@@ -645,7 +657,7 @@ function ExpensesTab({ trip, expenses, days, rate, onAdd, onDelete }) {
           <div className="card" style={{textAlign:"center",padding:"2rem"}}>
             <div style={{fontSize:"2rem",marginBottom:"0.5rem"}}>💰</div>
             <div className="empty-state-text">No expenses yet</div>
-            <div className="empty-state-sub">Tap + Add to log your first spend in Vietnam</div>
+            <div className="empty-state-sub">Tap + Add to log your first spend in {trip.country||trip.destination}</div>
           </div>
         )}
       </div>
@@ -660,30 +672,30 @@ function ExpensesTab({ trip, expenses, days, rate, onAdd, onDelete }) {
                   <div className="form-group"><label className="form-label">Person</label><select className="form-select" value={form.person} onChange={e=>setForm(p=>({...p,person:e.target.value}))}><option>Vikas</option><option>Varsha</option></select></div>
                   <div className="form-group"><label className="form-label">Day</label><select className="form-select" value={form.dayNumber} onChange={e=>setForm(p=>({...p,dayNumber:e.target.value}))}><option value="">Select day</option>{days?.map(d=><option key={d.id} value={d.dayNumber}>Day {d.dayNumber} – {d.city}</option>)}</select></div>
                 </div>,
-                <div className="form-group" key="desc"><label className="form-label">Description</label><input className="form-input" value={form.description} autoFocus onChange={e=>setForm(p=>({...p,description:e.target.value}))} placeholder="e.g. Pho at Old Quarter"/></div>,
+                <div className="form-group" key="desc"><label className="form-label">Description</label><input className="form-input" value={form.description} autoFocus onChange={e=>setForm(p=>({...p,description:e.target.value}))} placeholder="e.g. Lunch at local restaurant"/></div>,
                 <div className="form-group" key="cur">
                   <label className="form-label">Enter amount in</label>
                   <div style={{display:"flex",gap:"0.5rem",marginBottom:"0.75rem"}}>
-                    {["VND","INR"].map(cur=>(
+                    {[cc,"INR"].map(cur=>(
                       <button key={cur} onClick={()=>setForm(p=>({...p,inputCurrency:cur,amountVnd:"",amountInrInput:""}))}
                         style={{flex:1,padding:"0.6rem",borderRadius:12,border:"none",cursor:"pointer",fontFamily:"'Nunito',sans-serif",fontWeight:700,fontSize:"0.88rem",background:form.inputCurrency===cur?"var(--blush-500)":"var(--warm-50)",color:form.inputCurrency===cur?"white":"var(--text-dark)",boxShadow:form.inputCurrency===cur?"0 4px 12px rgba(196,77,138,0.3)":"none",transition:"all 0.2s cubic-bezier(0.34,1.56,0.64,1)"}}>
-                        {cur==="VND"?"🇻🇳 VND (₫)":"🇮🇳 INR (₹)"}
+                        {cur===cc?`${trip.countryFlag||"🌏"} ${cc} (${cs})`:"🇮🇳 INR (₹)"}
                       </button>
                     ))}
                   </div>
-                  {form.inputCurrency==="VND"?(
+                  {form.inputCurrency===cc?(
                     <div>
-                      <input type="number" className="form-input" value={form.amountVnd} onChange={e=>setForm(p=>({...p,amountVnd:e.target.value}))} placeholder="e.g. 150000"/>
-                      {form.amountVnd&&form.exchangeRate&&<div style={{fontSize:"0.78rem",color:"var(--sage-deep)",marginTop:4,fontWeight:700,padding:"0.4rem 0.75rem",background:"rgba(74,222,128,0.08)",borderRadius:8}}>≈ {fmtINR((Number(form.amountVnd)/Number(form.exchangeRate)).toFixed(2))} INR</div>}
+                      <input type="number" className="form-input" value={form.amountVnd} onChange={e=>setForm(p=>({...p,amountVnd:e.target.value}))} placeholder={`e.g. 150000 ${cs}`}/>
+                      {form.amountVnd&&form.exchangeRate&&<div style={{fontSize:"0.78rem",color:"var(--sage-deep)",marginTop:4,fontWeight:700,padding:"0.4rem 0.75rem",background:"rgba(74,222,128,0.08)",borderRadius:8}}>≈ {fmtINR((Number(form.amountVnd)/Number(form.exchangeRate)).toFixed(2))}</div>}
                     </div>
                   ):(
                     <div>
-                      <input type="number" className="form-input" value={form.amountInrInput} onChange={e=>{ const inr=e.target.value; const vnd=inr?(Number(inr)*Number(form.exchangeRate)).toFixed(0):""; setForm(p=>({...p,amountInrInput:inr,amountVnd:vnd})); }} placeholder="e.g. 500"/>
-                      {form.amountInrInput&&form.exchangeRate&&<div style={{fontSize:"0.78rem",color:"var(--sage-deep)",marginTop:4,fontWeight:700,padding:"0.4rem 0.75rem",background:"rgba(74,222,128,0.08)",borderRadius:8}}>≈ {Number(form.amountVnd).toLocaleString()} ₫ VND</div>}
+                      <input type="number" className="form-input" value={form.amountInrInput} onChange={e=>{ const inr=e.target.value; const foreign=inr?(Number(inr)*Number(form.exchangeRate)).toFixed(0):""; setForm(p=>({...p,amountInrInput:inr,amountVnd:foreign})); }} placeholder="e.g. 500"/>
+                      {form.amountInrInput&&form.exchangeRate&&<div style={{fontSize:"0.78rem",color:"var(--sage-deep)",marginTop:4,fontWeight:700,padding:"0.4rem 0.75rem",background:"rgba(74,222,128,0.08)",borderRadius:8}}>≈ {fmtForeign(form.amountVnd, cs)} {cc}</div>}
                     </div>
                   )}
                 </div>,
-                <div className="form-group" key="rate"><label className="form-label" style={{display:"flex",justifyContent:"space-between"}}><span>Exchange Rate</span>{rate&&<span style={{color:"var(--sage-deep)",fontWeight:700,fontSize:"0.72rem"}}>Live: {rate.toFixed(0)}</span>}</label><input type="number" className="form-input" value={form.exchangeRate} onChange={e=>setForm(p=>({...p,exchangeRate:e.target.value}))}/></div>,
+                <div className="form-group" key="rate"><label className="form-label" style={{display:"flex",justifyContent:"space-between"}}><span>Exchange Rate (1 INR = ? {cc})</span>{rate&&<span style={{color:"var(--sage-deep)",fontWeight:700,fontSize:"0.72rem"}}>Live: {rate.toFixed(0)}</span>}</label><input type="number" className="form-input" value={form.exchangeRate} onChange={e=>setForm(p=>({...p,exchangeRate:e.target.value}))}/></div>,
                 <div className="form-group" key="cat"><label className="form-label">Category</label><select className="form-select" value={form.category} onChange={e=>setForm(p=>({...p,category:e.target.value}))}>{EXPENSE_CATS.map(c=><option key={c}>{c}</option>)}</select></div>,
                 <div className="form-group" key="date"><label className="form-label">Date</label><input type="date" className="form-input" value={form.date} onChange={e=>setForm(p=>({...p,date:e.target.value}))}/></div>,
                 <div className="flex gap-sm" key="btns" style={{justifyContent:"flex-end",marginTop:"0.75rem"}}>
@@ -702,30 +714,41 @@ function ExpensesTab({ trip, expenses, days, rate, onAdd, onDelete }) {
 }
 
 /* ── Currency Converter ── */
-function ConverterTab({ rate }) {
+function ConverterTab({ rate, trip }) {
   const [inr, setInr] = useState("");
-  const [vnd, setVnd] = useState("");
-  const r=rate||347;
+  const [foreign, setForeign] = useState("");
+  const cc = trip?.currencyCode   || "VND";
+  const cs = trip?.currencySymbol || "₫";
+  const cn = trip?.currencyName   || "Local Currency";
+  const r  = rate || Number(trip?.fallbackRate || 347);
 
   return (
     <div>
       <div style={{background:"linear-gradient(135deg,#1a3a2a,#2d6a4f)",borderRadius:20,padding:"1.5rem",marginBottom:"1.25rem",textAlign:"center",color:"white",animation:"heroIn 0.5s ease both"}}>
         <div style={{fontSize:"0.65rem",color:"rgba(255,255,255,0.6)",textTransform:"uppercase",letterSpacing:"0.15em",marginBottom:8,fontFamily:"'Nunito',sans-serif"}}>Live Exchange Rate</div>
-        <div style={{fontFamily:"'Nunito',sans-serif",fontSize:"1.9rem",fontWeight:800,letterSpacing:"-0.5px"}}>1 INR = {r.toFixed(2)} VND</div>
-        <div style={{fontSize:"0.72rem",color:"rgba(255,255,255,0.5)",marginTop:4,fontFamily:"'Nunito',sans-serif"}}>{rate?"Live rate from ExchangeRate-API":"Using fallback rate"}</div>
+        <div style={{fontFamily:"'Nunito',sans-serif",fontSize:"1.9rem",fontWeight:800,letterSpacing:"-0.5px"}}>1 INR = {r.toFixed(2)} {cc}</div>
+        <div style={{fontSize:"0.72rem",color:"rgba(255,255,255,0.5)",marginTop:4,fontFamily:"'Nunito',sans-serif"}}>{rate?"Live rate from ExchangeRate-API":`Using fallback rate · 1 INR ≈ ${r} ${cc}`}</div>
       </div>
       <div className="card">
-        <div className="form-group"><label className="form-label">Indian Rupees (₹ INR)</label>
-          <input type="number" className="form-input" value={inr} placeholder="Enter INR" onChange={e=>{ setInr(e.target.value); setVnd(e.target.value?(Number(e.target.value)*r).toFixed(0):""); }} style={{fontSize:"1.1rem",fontWeight:600}}/></div>
+        <div className="form-group">
+          <label className="form-label">Indian Rupees (₹ INR)</label>
+          <input type="number" className="form-input" value={inr} placeholder="Enter INR"
+            onChange={e=>{ setInr(e.target.value); setForeign(e.target.value?(Number(e.target.value)*r).toFixed(0):""); }}
+            style={{fontSize:"1.1rem",fontWeight:600}}/>
+        </div>
         <div style={{textAlign:"center",fontSize:"1.5rem",margin:"0.5rem 0",color:"var(--blush-400)",transition:"transform 0.2s cubic-bezier(0.34,1.56,0.64,1)",cursor:"default"}}
           onMouseEnter={e=>e.currentTarget.style.transform="scale(1.2) rotate(180deg)"}
           onMouseLeave={e=>e.currentTarget.style.transform="scale(1) rotate(0deg)"}>⇅</div>
-        <div className="form-group"><label className="form-label">Vietnamese Dong (₫ VND)</label>
-          <input type="number" className="form-input" value={vnd} placeholder="Enter VND" onChange={e=>{ setVnd(e.target.value); setInr(e.target.value?(Number(e.target.value)/r).toFixed(2):""); }} style={{fontSize:"1.1rem",fontWeight:600}}/></div>
-        {inr&&vnd&&(
+        <div className="form-group">
+          <label className="form-label">{cn} ({cs} {cc})</label>
+          <input type="number" className="form-input" value={foreign} placeholder={`Enter ${cc}`}
+            onChange={e=>{ setForeign(e.target.value); setInr(e.target.value?(Number(e.target.value)/r).toFixed(2):""); }}
+            style={{fontSize:"1.1rem",fontWeight:600}}/>
+        </div>
+        {inr&&foreign&&(
           <div style={{background:"var(--warm-50)",borderRadius:12,padding:"1rem",textAlign:"center",marginTop:"0.5rem",animation:"heroIn 0.3s ease both"}}>
-            <div style={{fontSize:"0.82rem",color:"var(--text-soft)",marginBottom:4}}>₹{Number(inr).toLocaleString("en-IN")} = {Number(vnd).toLocaleString("vi-VN")} ₫</div>
-            <div style={{fontSize:"0.72rem",color:"var(--text-muted)"}}>Quick ref: ₹100 = {(100*r).toFixed(0)} ₫ · ₹500 = {(500*r).toFixed(0)} ₫ · ₹1000 = {(1000*r).toFixed(0)} ₫</div>
+            <div style={{fontSize:"0.82rem",color:"var(--text-soft)",marginBottom:4}}>₹{Number(inr).toLocaleString("en-IN")} = {Number(foreign).toLocaleString()} {cs} {cc}</div>
+            <div style={{fontSize:"0.72rem",color:"var(--text-muted)"}}>Quick ref: ₹100 = {(100*r).toFixed(0)} {cs} · ₹500 = {(500*r).toFixed(0)} {cs} · ₹1000 = {(1000*r).toFixed(0)} {cs}</div>
           </div>
         )}
         <div style={{marginTop:"1.25rem",borderTop:"1px solid var(--warm-100)",paddingTop:"1rem"}}>
@@ -736,7 +759,7 @@ function ConverterTab({ rate }) {
                 onMouseEnter={e=>{ e.currentTarget.style.background="var(--blush-50)"; e.currentTarget.style.transform="scale(1.02)"; }}
                 onMouseLeave={e=>{ e.currentTarget.style.background="var(--warm-50)"; e.currentTarget.style.transform="scale(1)"; }}>
                 <span style={{fontSize:"0.82rem",fontWeight:600,color:"var(--text-dark)"}}>₹{amt}</span>
-                <span style={{fontSize:"0.78rem",color:"var(--blush-500)",fontWeight:600}}>{(amt*r).toFixed(0)} ₫</span>
+                <span style={{fontSize:"0.78rem",color:"var(--blush-500)",fontWeight:600}}>{(amt*r).toFixed(0)} {cs}</span>
               </div>
             ))}
           </div>
@@ -750,17 +773,6 @@ function ConverterTab({ rate }) {
    PACKING TAB — API-driven, generic per tripId
    ══════════════════════════════════════════════════════════════ */
 
-const CHECKLIST_DATA = {
-  "Travel Documents":["Passport (valid 6+ months)","Vietnam eVisa printout (hard copy — mandatory)","All 3 flight e-tickets printed","Hotel booking confirmations","Travel insurance policy","Pickyourtrail itinerary printed","Passport-size photos × 4 each","Pan Card / Aadhaar (for boarding)","Emergency contact card"],
-  "Clothes — Vikas":["4 × dry-fit/polo tees","2 × linen shirts (smart casual)","1 × light jacket/cardigan (Ba Na Hills!)","3 × shorts (1 swim shorts)","2 × trousers/chinos","1 × rash guard (island day)","7 × underwear + socks","1 pair sneakers","1 pair flip flops","1 pair loafers/slip-ons (Hoi An)"],
-  "Clothes — Varsha":["3 × dresses (floral, midi, maxi)","2 × tops + palazzo/pants","1 × co-ord set (casual/night market)","1 × light jacket (Ba Na Hills!)","1 × swimsuit + sarong/cover-up","1 × stole/dupatta (temples/caves)","7 × innerwear","1 pair comfortable sneakers","1 pair sandals","1 pair flip flops (beach/pool)"],
-  "Toiletries & Grooming":["Sunscreen SPF 50+ (very important!)","Mosquito repellent (cream/spray)","Toothbrush + toothpaste","Shampoo + conditioner (travel size)","Face wash + moisturiser","Deodorant × 2","Lip balm (sun/wind)","Feminine hygiene products (Varsha)","Razor + shaving gel (Vikas)","Hair ties / clips (Varsha)","Compact mirror","Makeup essentials (Varsha)"],
-  "Medicines & First Aid":["Dolo 650 / Paracetamol","Imodium / ORS (travel tummy)","Avomine (motion sickness — boat days!)","Antacid (Gelusil/Eno)","Antihistamine (Cetirizine)","Band-aids + antiseptic cream","Personal prescription medicines","Thermometer (small digital)","Eye drops (dust/pool)"],
-  "Electronics & Accessories":["Phone + charger (both phones)","Power bank (10,000+ mAh)","Universal travel adapter","Earphones/AirPods","Camera + extra SD card","Waterproof phone pouch (island day!)","Vietnam SIM (buy at PQC airport)","Selfie stick / mini tripod","Charging cables (USB-C/Lightning)"],
-  "Money & Payments":["USD cash (~$150 per person for tips/emergencies)","Forex card or international debit card","Inform your bank of international travel","Notify Niyo/HDFC travel card before travel","Keep small VND cash for local vendors"],
-  "Bags & Luggage":["1 check-in trolley bag (≤20 kg each)","1 cabin bag / backpack (≤7 kg each)","Small waterproof day bag (island/rain)","Zip-lock bags × 5 (wet clothes, snacks)","Luggage lock × 2","Luggage tags with contact info"],
-  "Miscellaneous":["Compact umbrella / rain poncho","Sunglasses × 2 (both of you)","Cap/hat (beach + safari days)","Snacks for flights (biscuits, nuts)","Reusable water bottle","Neck pillow (long KL layover!)","Wet wipes + hand sanitiser","Tissues / tissue paper rolls","Safety pins × 10","Pen × 2 (immigration forms)"],
-};
 const CAT_ICONS_MAP = {"Travel Documents":"📋","Clothes — Vikas":"👕","Clothes — Varsha":"👗","Toiletries & Grooming":"🧴","Medicines & First Aid":"💊","Electronics & Accessories":"📱","Money & Payments":"💳","Bags & Luggage":"🧳","Miscellaneous":"✨"};
 
 /* ── Weight Tracker (local only — just a calculator) ── */
