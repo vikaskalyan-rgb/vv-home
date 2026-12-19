@@ -1,13 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Icon } from "../components/Icons";
 
-function LeafIcon({ size=28, style={} }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" style={style}><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>;
-}
-function WalkIcon({ size=28, style={} }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" style={style}><circle cx="13" cy="4" r="1"/><path d="M7 21l2-4 3 2 2-8"/><path d="M15 21l-2-8-3 2-2-6"/><path d="M7 11l2-6 3 2 3-2 2 5"/></svg>;
-}
-
 const SECTIONS = [
   {
     title: "Finance",
@@ -15,8 +8,6 @@ const SECTIONS = [
     items: [
       { id:"dashboard",  label:"Dashboard",   Icon: Icon.LayoutDash,  color:"#e85d94", bg:"rgba(236,89,148,0.12)" },
       { id:"expenses",   label:"Expenses",    Icon: Icon.Wallet,      color:"#d44b7e", bg:"rgba(212,75,126,0.1)"  },
-      { id:"savings",    label:"Savings",     Icon: Icon.PiggyBank,   color:"#b5376b", bg:"rgba(181,55,107,0.1)"  },
-      { id:"bills",      label:"Bills",       Icon: Icon.Bell,        color:"#c44d8a", bg:"rgba(196,77,138,0.1)"  },
     ]
   },
   {
@@ -24,18 +15,7 @@ const SECTIONS = [
     color: "var(--sage-deep)",
     items: [
       { id:"milk",    label:"Milk",      Icon: Icon.Milk,         color:"#5a9a78", bg:"rgba(90,154,120,0.12)"  },
-      { id:"maid",    label:"Maid",      Icon: Icon.Broom,        color:"#4a8a68", bg:"rgba(74,138,104,0.1)"   },
-      { id:"carwash", label:"Car Wash",  Icon: Icon.Car,          color:"#6aaa88", bg:"rgba(106,170,136,0.1)"  },
       { id:"grocery", label:"Grocery",   Icon: Icon.ShoppingCart, color:"#5a9a78", bg:"rgba(90,154,120,0.1)"   },
-    ]
-  },
-  {
-    title: "Health & Wellness",
-    color: "var(--mauve-deep)",
-    items: [
-      { id:"walk",    label:"Walks",  Icon: WalkIcon,    color:"#7b6fa0", bg:"rgba(123,111,160,0.12)" },
-      { id:"garden",  label:"Garden", Icon: LeafIcon,    color:"#5a9a78", bg:"rgba(90,154,120,0.1)"  },
-      { id:"periods", label:"Health", Icon: Icon.Flower, color:"#c44d8a", bg:"rgba(196,77,138,0.1)"  },
     ]
   },
   {

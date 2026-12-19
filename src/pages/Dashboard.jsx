@@ -483,35 +483,6 @@ export default function Dashboard() {
               </div>
             </div>
 
-            {/* Savings Goals */}
-            <div className="card" style={{ animation: mounted ? "cardRevealUp 0.5s cubic-bezier(0.34,1.56,0.64,1) 0.42s both" : "none" }}>
-              <div className="card-title"><Icon.Target /> Savings Goals</div>
-              {stats.savingsGoals.length === 0 ? (
-                <div className="empty-state" style={{ padding:"1.5rem" }}>
-                  <div className="empty-state-icon anim-float"><Icon.PiggyBank /></div>
-                  <div className="empty-state-text">No goals yet</div>
-                  <div className="empty-state-sub">Go to Savings to create one!</div>
-                </div>
-              ) : (
-                <div style={{ display:"flex", flexDirection:"column", gap:"1rem" }}>
-                  {stats.savingsGoals.map((g, i) => {
-                    const pct = Number(g.target) > 0
-                      ? Math.min(100, Math.round((Number(g.current)/Number(g.target))*100)) : 0;
-                    return (
-                      <div key={i} style={{ animation: mounted ? `rowCascadeIn 0.4s ease ${i*0.08}s both` : "none" }}>
-                        <div className="flex justify-between mb-sm">
-                          <span className="text-sm fw-600">{g.name}</span>
-                          <span className="text-sm text-soft">{fmt(g.current)} / {fmt(g.target)}</span>
-                        </div>
-                        <AnimBar pct={pct} color="sage" delay={`${0.1 + i*0.1}s`} triggerKey={triggerKey} />
-                        <div className="text-sm text-soft mt-sm">{pct}% saved</div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
             {/* Recent Expenses */}
             <div className="card" style={{ animation: mounted ? "cardRevealUp 0.5s cubic-bezier(0.34,1.56,0.64,1) 0.49s both" : "none" }}>
               <div className="card-title"><Icon.Receipt /> Recent Expenses</div>
@@ -555,68 +526,6 @@ export default function Dashboard() {
               )}
             </div>
 
-            {/* Upcoming Bills */}
-            <div className="card" style={{ animation: mounted ? "cardRevealUp 0.5s cubic-bezier(0.34,1.56,0.64,1) 0.56s both" : "none" }}>
-              <div className="card-title"><Icon.Bell /> Upcoming Bills</div>
-              {stats.upcomingBills.length === 0 ? (
-                <div className="empty-state" style={{ padding:"1.5rem" }}>
-                  <div className="empty-state-icon anim-float"><Icon.CheckCircle /></div>
-                  <div className="empty-state-text">All bills paid!</div>
-                </div>
-              ) : (
-                <div style={{ display:"flex", flexDirection:"column", gap:"0.75rem" }}>
-                  {stats.upcomingBills.map((b, i) => (
-                    <div
-                      key={i}
-                      className="flex justify-between items-center"
-                      style={{
-                        animation: mounted ? `rowCascadeIn 0.38s ease ${0.05+i*0.07}s both` : "none",
-                        paddingBottom:"0.5rem",
-                        borderBottom: i < stats.upcomingBills.length-1 ? "1px solid rgba(240,220,228,0.35)" : "none",
-                      }}
-                    >
-                      <div>
-                        <div className="text-sm fw-600">{b.name}</div>
-                        <div className="text-sm text-soft">Due in {b.daysLeft} day{b.daysLeft!==1?"s":""}</div>
-                      </div>
-                      <div className="flex items-center gap-sm">
-                        <span className="text-sm fw-600">{fmt(b.amount)}</span>
-                        <span className={`badge ${Number(b.daysLeft)<=3 ? "badge-pink" : "badge-lavender"}`}
-                          style={{ animation: Number(b.daysLeft)<=3 ? "anim-breathe 2s ease-in-out infinite" : "none" }}
-                        >
-                          {Number(b.daysLeft)<=3
-                            ? <><Icon.AlertCircle size={10}/> Soon</>
-                            : <>{b.daysLeft}d</>}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Maid */}
-            <div className="card" style={{ animation: mounted ? "cardRevealUp 0.5s cubic-bezier(0.34,1.56,0.64,1) 0.63s both" : "none" }}>
-              <div className="card-title"><Icon.Broom /> Maid This Period</div>
-              <div className="flex gap-md">
-                {[
-                  ["Present", stats.maidDaysPresent, "var(--sage-light)",  "var(--sage-deep)"],
-                  ["Absent",  stats.maidDaysAbsent,  "var(--blush-50)",    "var(--blush-500)"],
-                ].map(([label, val, bg, color], i) => (
-                  <div key={label} style={{
-                    flex:1, textAlign:"center", padding:"1rem",
-                    background:bg, borderRadius:14,
-                    animation: mounted ? `insightPopIn 0.45s cubic-bezier(0.34,1.56,0.64,1) ${0.7+i*0.1}s both` : "none",
-                  }}>
-                    <div style={{ fontSize:"2rem", fontFamily:"'Fraunces Variable',serif", color }}>
-                      <CountUp target={val} prefix="" duration={700} triggerKey={triggerKey} />
-                    </div>
-                    <div className="text-sm text-soft">{label}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
             {/* Insights */}
             <div
               className="card"
@@ -651,12 +560,6 @@ export default function Dashboard() {
                     <div className="flex items-center gap-sm">
                       <Icon.CheckCircle size={16} style={{ color:"var(--sage-deep)", flexShrink:0 }} />
                       <span className="text-sm">Varsha saved <strong>{fmt(stats.varshaSavings)}</strong></span>
-                    </div>
-                  ),
-                  stats.upcomingBills.some(b => Number(b.daysLeft) <= 3) && (
-                    <div className="flex items-center gap-sm">
-                      <Icon.AlertCircle size={16} style={{ color:"var(--blush-400)", flexShrink:0 }} />
-                      <span className="text-sm">Some bills are due very soon!</span>
                     </div>
                   ),
                   <div className="flex items-center gap-sm">
