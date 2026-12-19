@@ -388,7 +388,7 @@ export function parseLines(lines, { kind = "bank" } = {}) {
 /* ───────────────────────── Description cleanup ───────────────────────── */
 
 // Payment-rail tokens: removed wherever they appear.
-const RAIL = new Set(["upi", "dr", "cr", "p2a", "p2m", "p2p", "neft", "imps", "rtgs", "ach", "nach", "pos", "ecom", "pur", "purchase", "txn", "ref", "ref#", "inb", "mob", "mb", "ib", "bil", "billpay", "ft", "trf", "transfer", "vpa", "na", "null", "tp", "mmt", "wdl", "cash", "atm",
+const RAIL = new Set(["autopay", "mandate", "execute", "si", "upi", "dr", "cr", "p2a", "p2m", "p2p", "neft", "imps", "rtgs", "ach", "nach", "pos", "ecom", "pur", "purchase", "txn", "ref", "ref#", "inb", "mob", "mb", "ib", "bil", "billpay", "ft", "trf", "transfer", "vpa", "na", "null", "tp", "mmt", "wdl", "cash", "atm",
   "yesb", "ybl", "okaxis", "oksbi", "okhdfcbank", "okicici", "axl", "ibl", "apl", "paytm", "icic", "hdfc", "sbin", "utib", "kkbk", "barb", "punb", "idib", "axis", "upiintent"]);
 // Connector words: a segment made only of these is skipped, but they're kept inside names.
 const FILLER = new Set(["to", "by", "from", "for", "payment", "pay", "paid", "d", "c", "in", "of", "the", "and"]);
@@ -430,7 +430,7 @@ export function cleanDescription(raw) {
   s = (kept.length ? kept : words).join(" ");
   s = s.replace(/^(to|by|from)\s+/i, "");
   s = s.replace(/\s+(in|ind)$/i, "").replace(CITY, "");
-  s = s.replace(/[\s,.-]*\b(pvt|private)?\.?\s*(ltd|limited|llp)\.?$/i, "").replace(/\s+(pvt|private|priv)\.?$/i, "");
+  s = s.replace(/[\s,.-]*\b(pvt|private)?\.?\s*(ltd|limited|llp)\.?$/i, "").replace(/\s+(pvt|private|priv|pr|pri|pv)\.?$/i, "");
   s = s.replace(/\s+(india|ind)$/i, (m) => (s.split(" ").length > 2 ? "" : m));
   s = s.replace(/\s{2,}/g, " ").trim();
   if (s.length > 44) s = s.slice(0, 44).replace(/\s\S*$/, "");
@@ -441,18 +441,31 @@ export function cleanDescription(raw) {
 /* ───────────────────────── Categorisation ───────────────────────── */
 
 const RULES = [
-  ["food",          /swiggy(?!.*instamart)|zomato|domino|pizza|mcdonald|kfc|burger|starbucks|cafe|coffee|restaura|biryani|bakery|eatery|dhaba|hotel saravana|chai|tea\b|dunzo daily|eat ?fit|faasos|box8|haldiram/i],
-  ["grocery",       /bigbasket|blinkit|grofers|zepto|instamart|dmart|d-mart|reliance fresh|more retail|nature.?s basket|spencer|jiomart|kirana|supermarket|grocery|milk|aavin|nandini|country delight|fresh to home|licious/i],
+  ["food",          /\bhotel\b|\bfoods?\b|hungerbox|bilal|kitchen|bhavan|\bmess\b|canteen|juice|sweets|biryani|tiffin|idli|dosa|chaat|shawarma|cafe|bakes|swiggy(?!.*instamart)|zomato|domino|pizza|mcdonald|kfc|burger|starbucks|cafe|coffee|restaura|biryani|bakery|eatery|dhaba|hotel saravana|chai|tea\b|dunzo daily|eat ?fit|faasos|box8|haldiram/i],
+  ["grocery",       /\bstores?\b(?!.*fancy)|provision|traders|super ?market|\bmart\b|vegetables?|fruits?|bigbasket|blinkit|grofers|zepto|instamart|dmart|d-mart|reliance fresh|more retail|nature.?s basket|spencer|jiomart|kirana|supermarket|grocery|milk|aavin|nandini|country delight|fresh to home|licious/i],
   ["fuel",          /petrol|fuel|indian ?oil|iocl|bharat ?petroleum|bpcl|hpcl|hindustan petroleum|shell|nayara|filling station/i],
   ["transport",     /uber|ola(cabs)?\b|rapido|metro|fastag|toll|parking|namma yatri|redbus|blusmart|auto\b|cab\b/i],
   ["travel",        /irctc|makemytrip|goibibo|cleartrip|yatra|indigo|air ?india|vistara|akasa|spicejet|airbnb|oyo|booking\.com|agoda|ixigo|hotel/i],
-  ["shopping",      /amazon(?! ?prime)|flipkart|myntra|ajio|nykaa|meesho|tata ?cliq|croma|reliance digital|decathlon|ikea|lifestyle|pantaloons|westside|zara|h&m|uniqlo|lenskart|firstcry|shoppers stop/i],
+  ["shopping",      /fancy|textiles?|silks|tailor|footwear|amazon(?! ?prime)|flipkart|myntra|ajio|nykaa|meesho|tata ?cliq|croma|reliance digital|decathlon|ikea|lifestyle|pantaloons|westside|zara|h&m|uniqlo|lenskart|firstcry|shoppers stop/i],
   ["medical",       /apollo|pharm|medplus|netmeds|1mg|tata 1mg|pharmeasy|hospital|clinic|diagnostic|lab\b|dental|health|practo|cult\.?fit|doctor/i],
-  ["subscriptions", /netflix|prime video|amazon ?prime|hotstar|disney|spotify|youtube premium|google one|icloud|apple\.com|sony ?liv|zee5|jiocinema|audible|chatgpt|openai|notion|microsoft|adobe/i],
+  ["subscriptions", /apple media|apple services|netflix|prime video|amazon ?prime|hotstar|disney|spotify|youtube premium|google one|icloud|apple\.com|sony ?liv|zee5|jiocinema|audible|chatgpt|openai|notion|microsoft|adobe/i],
   ["entertainment", /bookmyshow|pvr|inox|cinepolis|district|paytm insider|steam|playstation|gaming|concert|wonderla/i],
-  ["utilities",     /electric|bescom|tneb|tangedco|msedcl|adani elec|tata power|bses|water|gas\b|indane|hp gas|bharat gas|broadband|airtel|jio|vodafone|\bvi\b|bsnl|act fibernet|hathway|recharge|dth|tata play|maintenance|society|rent\b/i],
+  ["utilities",     /owners ?association|association|apartment|\bmaint|electric|bescom|tneb|tangedco|msedcl|adani elec|tata power|bses|water|gas\b|indane|hp gas|bharat gas|broadband|airtel|jio|vodafone|\bvi\b|bsnl|act fibernet|hathway|recharge|dth|tata play|maintenance|society|rent\b/i],
   ["education",     /school|college|universit|udemy|coursera|byju|unacademy|tuition|exam|books?\b|kindle/i],
 ];
+
+/**
+ * Money that isn't spending: credit-card bill payments (already tracked per card)
+ * and transfers between the two of you. Returned so the importer can untick them.
+ */
+export function guessTransfer(text, names = ["Vikas", "Varsha"]) {
+  const t = String(text || "");
+  const merchant = cleanDescription(t);
+  const raw = t.replace(/paid\s+via\s+cred/gi, ""); // "PAID VIA CRED" = paid with the CRED app, still a real spend
+  if (/^cred\b/i.test(merchant) || /\bcred\s*club\b|credit\s*card\s*(bill|payment|pay)|\bcc\s*(bill|payment)\b|card\s*bill/i.test(raw)) return "card-bill";
+  if (names.some((n) => new RegExp(`\\b${n}\\b`, "i").test(t))) return "between-you";
+  return null;
+}
 
 export function guessTag(text) {
   for (const [tag, re] of RULES) if (re.test(text)) return tag;
@@ -499,4 +512,91 @@ export function markDuplicates(txns, existing) {
     const match = hits.find((h) => Math.abs(h.day - day) <= 1);
     return match ? { ...t, duplicateOf: match.description || "an existing entry" } : t;
   });
+}
+
+/* ───────────────────────── Fixed-width text (e.g. HDFC "TXT" download) ───────────────────────── */
+
+const expandTabs = (line, size = 8) => {
+  let out = "";
+  for (const ch of line) {
+    if (ch === "\t") out += " ".repeat(size - (out.length % size));
+    else out += ch;
+  }
+  return out;
+};
+const DASH_ROW = /^\s*-{3,}(\s+-{3,}){2,}\s*$/;
+
+/** True if the text looks like a fixed-width statement (has a "----  -----  ----" ruler row). */
+export function looksFixedWidth(text) {
+  return String(text).split(/\r?\n/).slice(0, 400).some((l) => DASH_ROW.test(l));
+}
+
+/**
+ * Columns are defined by the dash ruler under/over the header. Text segments
+ * (split on 2+ spaces) are assigned by overlap; money by its right edge.
+ * Page headers, "**Continue**" and the summary block are ignored because
+ * continuation lines must directly follow a transaction line.
+ */
+export function parseFixedWidthText(text, opts = {}) {
+  const lines = String(text).split(/\r?\n/).map((l) => expandTabs(l.replace(/\s+$/, "")));
+  const KINDS = ["date", "desc", "debit", "credit", "amount", "balance", "type", "ignore"];
+  const KI = Object.fromEntries(KINDS.map((k, i) => [k, i]));
+  const rows = [], meta = [];
+  let cols = null, widthDesc = 0;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (DASH_ROW.test(line)) {
+      // header is the next non-empty, non-dash line (HDFC: ruler, header, ruler)
+      const header = lines.slice(i + 1, i + 3).find((l) => l.trim() && !DASH_ROW.test(l));
+      if (!header) continue;
+      const spans = [];
+      line.replace(/-+/g, (m, at) => { spans.push({ x0: at, x1: at + m.length }); return m; });
+      const labels = spans.map((s) => header.slice(s.x0, Math.max(s.x1, s.x0 + 1) + 2).trim());
+      const map = mapHeader(labels);
+      if (map) {
+        cols = spans.map((s, j) => ({ ...s, kind: Object.entries(map).find(([, idx]) => idx === j)?.[0] || "ignore" }));
+        if (!cols.some((c) => c.kind === "desc")) {
+          const after = cols.find((c, j) => j > map.date && c.kind === "ignore");
+          if (after) after.kind = "desc";
+        }
+        widthDesc = (cols.find((c) => c.kind === "desc") || { x0: 0, x1: 0 });
+        widthDesc = widthDesc.x1 - widthDesc.x0;
+        i = lines.indexOf(header, i) + 1;
+        if (DASH_ROW.test(lines[i] || "")) i++;
+        rows.push(KINDS.map(() => "")); meta.push({ blank: true }); // break continuation across pages
+      }
+      continue;
+    }
+    if (!cols) continue;
+    if (!line.trim() || /\*\*continue\*\*/i.test(line) || /^\s*\*{5,}/.test(line)) {
+      rows.push(KINDS.map(() => "")); meta.push({ blank: true });
+      continue;
+    }
+    const cells = Object.fromEntries(KINDS.map((k) => [k, []]));
+    line.replace(/\S+(?: \S+)*/g, (seg, at) => {
+      const end = at + seg.length;
+      let col;
+      if (MONEY_TOKEN.test(seg)) {
+        col = cols.find((c) => end > c.x0 && end <= c.x1 + 1) || cols.reduce((a, c) => (Math.abs(c.x1 - end) < Math.abs(a.x1 - end) ? c : a));
+      } else {
+        let best = null, bestOverlap = -1;
+        for (const c of cols) {
+          const ov = Math.min(end, c.x1) - Math.max(at, c.x0);
+          if (ov > bestOverlap) { bestOverlap = ov; best = c; }
+        }
+        col = best;
+      }
+      cells[col.kind].push(seg);
+      return seg;
+    });
+    const row = KINDS.map((k) => cells[k].join(" ").trim());
+    rows.push(row);
+    meta.push({ blank: false, descLen: row[KI.desc].length });
+  }
+
+  const continuation = (r) => r > 0 && !meta[r - 1].blank && !rows[r][KI.date];
+  const joiner = (r) => (widthDesc && meta[r - 1]?.descLen >= widthDesc - 1 ? "" : " ");
+  const transactions = rowsToTransactions(rows, KI, { ...opts, continuation, joiner });
+  return { transactions, method: "fixed-width" };
 }

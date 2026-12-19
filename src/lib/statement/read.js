@@ -1,7 +1,7 @@
 /**
  * File → parser input. Heavy libraries are loaded only when a statement is imported.
  */
-import { parsePdfPages, parseRows } from "./parse";
+import { parsePdfPages, parseRows, looksFixedWidth, parseFixedWidthText } from "./parse";
 
 export class NeedsPassword extends Error {
   constructor(incorrect) { super(incorrect ? "Wrong password" : "Password required"); this.incorrect = incorrect; }
@@ -50,6 +50,14 @@ export async function readStatement(file, { password, kind } = {}) {
       throw new UnreadableStatement("This PDF is a scanned image, so there's no text to read. Download the e-statement (PDF, CSV or Excel) from net banking instead.");
     }
     return parsePdfPages(pages, { kind });
+  }
+
+  if (/\.(txt|csv|prn|asc)$/.test(name) || file.type === "text/plain") {
+    const text = new TextDecoder("utf-8").decode(buf);
+    if (looksFixedWidth(text)) {
+      const res = parseFixedWidthText(text, { kind });
+      if (res.transactions.length) return res;
+    }
   }
 
   if (/\.(csv|txt|xls|xlsx|xlsm|ods)$/.test(name) || /sheet|excel|csv/.test(file.type)) {

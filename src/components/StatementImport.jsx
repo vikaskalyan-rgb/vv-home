@@ -2,19 +2,21 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { API_URL } from "../lib/apiMonitor";
 import { toast, confirmDialog } from "../lib/ui";
-import { categorize, markDuplicates } from "../lib/statement/parse";
+import { categorize, markDuplicates, guessTransfer } from "../lib/statement/parse";
 import { Icon } from "./Icons";
 
 const HDR = { "Content-Type": "application/json" };
 const fmt = (n) => `₹${Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 const fmtDay = (d) => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+const fmtDayYear = (d) => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const monthLabel = (ym) => new Date(`${ym}-01T00:00:00`).toLocaleDateString("en-IN", { month: "short", year: "2-digit" });
 const countLabel = (sel, mode) => {
   const n = sel.length;
   const noun = mode === "card" ? "transaction" : sel.some((r) => r.type === "credit") ? (sel.every((r) => r.type === "credit") ? "income entr" : "entr") : "expense";
   if (noun.endsWith("entr")) return `${n} ${noun}${n > 1 ? "ies" : "y"}`;
   return `${n} ${noun}${n > 1 ? "s" : ""}`;
 };
-const ACCEPT = ".pdf,.csv,.xls,.xlsx,application/pdf,text/csv";
+const ACCEPT = ".pdf,.csv,.txt,.xls,.xlsx,application/pdf,text/csv,text/plain";
 
 /**
  * Upload a bank / card statement → review → approve → saved through the existing APIs.
@@ -31,6 +33,7 @@ export default function StatementImport({ open, onClose, mode = "expenses", cate
   const [error, setError] = useState("");
   const [rows, setRows] = useState([]);
   const [tab, setTab] = useState("debit");
+  const [month, setMonth] = useState("all");
   const [person, setPerson] = useState(defaultPerson);
   const [cardId, setCardId] = useState(defaultCardId || cards[0]?.id || "");
   const [cardExisting, setCardExisting] = useState([]);
@@ -41,7 +44,7 @@ export default function StatementImport({ open, onClose, mode = "expenses", cate
 
   useEffect(() => {
     if (!open) return;
-    setStep("pick"); setFile(null); setPassword(""); setPwError(false); setError(""); setRows([]); setTab("debit");
+    setStep("pick"); setFile(null); setPassword(""); setPwError(false); setError(""); setRows([]); setTab("debit"); setMonth("all");
     setProgress({ done: 0, total: 0, failed: 0 });
     setCardId(defaultCardId || cards[0]?.id || "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -67,7 +70,7 @@ export default function StatementImport({ open, onClose, mode = "expenses", cate
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dupSource]);
 
-  const defaultSelected = (r) => r.type === "debit" && !r.duplicateOf;
+  const defaultSelected = (r) => r.type === "debit" && !r.duplicateOf && !r.transfer;
 
   async function handleFile(f, pw) {
     if (!f) return;
@@ -86,10 +89,14 @@ export default function StatementImport({ open, onClose, mode = "expenses", cate
           ...t,
           id: i,
           category: categorize(`${t.description} ${t.raw}`, categories, fallbackCat),
+          // card mode: every row is card spend; bank mode: flag money that isn't spending
+          transfer: mode === "card" ? null : guessTransfer(`${t.description} ${t.raw}`),
           selected: false,
         }));
         setRows(flagged.map((r) => ({ ...r, selected: defaultSelected(r) })));
         setTab(flagged.some((r) => r.type === "debit") ? "debit" : "credit");
+        const months = [...new Set(flagged.map((r) => r.date.slice(0, 7)))].sort();
+        setMonth(months.length > 2 ? months[months.length - 1] : "all");
         setStep("review");
       } catch (e) {
         if (e instanceof NeedsPassword) { setPwError(e.incorrect); setStep("password"); return; }
@@ -103,20 +110,24 @@ export default function StatementImport({ open, onClose, mode = "expenses", cate
     }
   }
 
-  const debits = rows.filter((r) => r.type === "debit");
-  const credits = rows.filter((r) => r.type === "credit");
+  const months = useMemo(() => [...new Set(rows.map((r) => r.date.slice(0, 7)))].sort(), [rows]);
+  const inMonth = (r) => month === "all" || r.date.startsWith(month);
+  const scoped = rows.filter(inMonth);
+  const debits = scoped.filter((r) => r.type === "debit");
+  const credits = scoped.filter((r) => r.type === "credit");
   const visible = tab === "debit" ? debits : credits;
-  const selected = rows.filter((r) => r.selected);
+  const selected = scoped.filter((r) => r.selected);
   const selectedTotal = selected.reduce((s, r) => s + (r.type === "debit" ? r.amount : -r.amount), 0);
   const dupCount = rows.filter((r) => r.duplicateOf).length;
   const range = useMemo(() => {
     if (!rows.length) return "";
     const ds = rows.map((r) => r.date).sort();
-    return `${fmtDay(ds[0])} – ${fmtDay(ds[ds.length - 1])}`;
+    const sameYear = ds[0].slice(0, 4) === ds[ds.length - 1].slice(0, 4);
+    return sameYear ? `${fmtDay(ds[0])} – ${fmtDayYear(ds[ds.length - 1])}` : `${fmtDayYear(ds[0])} – ${fmtDayYear(ds[ds.length - 1])}`;
   }, [rows]);
 
   const update = (id, patch) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch, touched: true } : r)));
-  const setAll = (val) => setRows((rs) => rs.map((r) => (r.type === tab ? { ...r, selected: val && !r.duplicateOf ? true : val && r.duplicateOf ? r.selected : false, touched: true } : r)));
+  const setAll = (val) => setRows((rs) => rs.map((r) => (r.type === tab && inMonth(r) ? { ...r, selected: val && !r.duplicateOf ? true : val && r.duplicateOf ? r.selected : false, touched: true } : r)));
 
   const creditLabel = mode === "card" ? "Refunds" : "Money in";
   const creditHint = mode === "card"
@@ -241,7 +252,7 @@ export default function StatementImport({ open, onClose, mode = "expenses", cate
           )}
 
           <ul className="vv-import-tips">
-            <li><b>Works with</b> e-statements from HDFC, ICICI, SBI, Axis, Kotak and most other banks and cards: PDF, CSV or Excel.</li>
+            <li><b>Works with</b> e-statements from HDFC, ICICI, SBI, Axis, Kotak and most other banks and cards: PDF, Excel, CSV or HDFC's TXT download.</li>
             <li><b>Password-protected PDF?</b> We'll ask for the password. It's only used to open the file on this device.</li>
             <li><b>Nothing is saved</b> until you review the list and tap Add.</li>
           </ul>
@@ -300,6 +311,15 @@ export default function StatementImport({ open, onClose, mode = "expenses", cate
               </div>
             )}
 
+            {months.length > 1 && (
+              <div className="vv-chip-scroll vv-month-chips" role="group" aria-label="Month">
+                <button className={`chip ${month === "all" ? "selected" : ""}`} aria-pressed={month === "all"} onClick={() => setMonth("all")}>All {months.length} months</button>
+                {[...months].reverse().map((m) => (
+                  <button key={m} className={`chip ${month === m ? "selected" : ""}`} aria-pressed={month === m} onClick={() => setMonth(m)}>{monthLabel(m)}</button>
+                ))}
+              </div>
+            )}
+
             <div className="vv-tabs" role="tablist">
               <button role="tab" aria-selected={tab === "debit"} className={tab === "debit" ? "on" : ""} onClick={() => setTab("debit")}>
                 Spends <span>{debits.length}</span>
@@ -310,7 +330,7 @@ export default function StatementImport({ open, onClose, mode = "expenses", cate
             </div>
 
             <div className="vv-list-tools">
-              <span>{tab === "credit" ? creditHint : "Untick anything you don't want to add."}</span>
+              <span>{tab === "credit" ? creditHint : rows.some((r) => r.transfer && r.type === "debit") ? "Card bills & transfers between you are unticked so nothing is counted twice." : "Untick anything you don't want to add."}</span>
               {visible.length > 0 && (
                 <button className="vv-link" onClick={() => setAll(!visible.every((r) => r.selected || r.duplicateOf))}>
                   {visible.every((r) => r.selected || r.duplicateOf) ? "Select none" : "Select all"}
@@ -345,6 +365,8 @@ export default function StatementImport({ open, onClose, mode = "expenses", cate
                           </select>
                         )}
                         {r.type === "credit" && mode === "expenses" && <span className="vv-tag ok">Income</span>}
+                        {r.transfer === "card-bill" && <span className="vv-tag warn" title="Credit card bill payment — the spends are already tracked on the card">Card bill</span>}
+                        {r.transfer === "between-you" && <span className="vv-tag warn" title="Transfer between Vikas and Varsha">Between you two</span>}
                         {r.duplicateOf && <span className="vv-tag warn" title={`Matches “${r.duplicateOf}”`}>Already added?</span>}
                         {r.uncertain && <button className="vv-tag info" onClick={() => update(r.id, { type: r.type === "debit" ? "credit" : "debit" })} title="We weren't sure if this was money in or out — tap to flip">Check: {r.type === "debit" ? "spend" : "money in"} ⇄</button>}
                       </div>

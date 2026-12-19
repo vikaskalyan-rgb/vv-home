@@ -546,3 +546,6 @@ html.vv-modal-open .vv-scroll { overflow: hidden !important; }
 /* month headers on calendar pages: never wrap the year */
 .card h2.font-serif { white-space: nowrap; font-size: 1.25rem !important; font-family: var(--font-display); font-weight: 560 !important; }
 .card .btn-ghost.btn-sm:has(.vv-sr-only) { width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); background: #fff; border-radius: 12px; }
+.vv-month-chips { margin: 0 -1rem .75rem; padding: 2px 1rem; }
+.vv-chip-scroll { scroll-padding-inline: 0.75rem; }
+.vv-month-chips { scroll-padding-inline: 1rem; }
