@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { confirmDialog } from "../lib/ui";
 import { Icon } from "../components/Icons";
 
 const API_URL     = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
@@ -169,7 +170,7 @@ function NoteCard({ note, onEdit, onDelete, animDelay, isDeleting }) {
       )}
 
       {note.title && (
-        <div style={{ fontFamily:"'Bodoni Moda',serif", fontSize:"0.95rem", fontWeight:600, marginBottom:"0.4rem", position:"relative", zIndex:2 }}>
+        <div style={{ fontFamily:"'Fraunces Variable',serif", fontSize:"0.95rem", fontWeight:600, marginBottom:"0.4rem", position:"relative", zIndex:2 }}>
           {note.title}
         </div>
       )}
@@ -318,6 +319,7 @@ export default function Notes() {
   };
 
   const deleteNote=async(id)=>{
+    if (!(await confirmDialog({ title:"Delete this note?", message:"This can't be undone.", confirmLabel:"Delete", danger:true }))) return;
     try{ await fetch(`${API_URL}/notes/${id}`,{method:"DELETE",headers:HDR}); }catch{}
     setTimeout(()=>setNotes(prev=>prev.filter(n=>n.id!==id)),600);
     showToast("Deleted");
@@ -348,6 +350,7 @@ export default function Notes() {
   };
 
   const clearDone=async()=>{
+    if (!(await confirmDialog({ title:"Clear all completed tasks?", confirmLabel:"Delete", danger:true }))) return;
     try{ await fetch(`${API_URL}/notes/todos/done`,{method:"DELETE",headers:HDR}); }catch{}
     setTodos(prev=>prev.filter(t=>!t.done));
     showToast("Cleared done items ✨");

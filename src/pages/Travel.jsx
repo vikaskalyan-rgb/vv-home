@@ -1,3 +1,4 @@
+import { localISO } from "../lib/date";
 import { useState, useEffect, useCallback, useRef } from "react";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
@@ -184,19 +185,19 @@ function TripCard({ trip, onSelect, animDelay }) {
         {/* Shimmer on hover */}
         {hovered && <div style={{position:"absolute",top:0,bottom:0,left:"-80%",width:"60%",background:"linear-gradient(105deg,transparent 35%,rgba(255,255,255,0.08) 50%,transparent 65%)",animation:"noteShimmer 0.7s ease forwards",pointerEvents:"none"}}/>}
         <div style={{fontSize:"3.5rem",marginBottom:"0.5rem",position:"relative",zIndex:1}}>{trip.coverEmoji}</div>
-        <div style={{fontSize:"0.62rem",color:"rgba(255,255,255,0.6)",fontFamily:"'Nunito',sans-serif",textTransform:"uppercase",letterSpacing:"0.15em",marginBottom:4,position:"relative",zIndex:1}}>
+        <div style={{fontSize:"0.62rem",color:"rgba(255,255,255,0.6)",fontFamily:"'Nunito Variable',sans-serif",textTransform:"uppercase",letterSpacing:"0.15em",marginBottom:4,position:"relative",zIndex:1}}>
           {trip.country} · {new Date(trip.startDate).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})} – {new Date(trip.endDate).toLocaleDateString("en-IN",{day:"numeric",month:"short"})}
         </div>
-        <div style={{fontFamily:"'Italiana',serif",fontSize:"2rem",color:"white",lineHeight:1.1,marginBottom:4,position:"relative",zIndex:1}}>{trip.title}</div>
-        <div style={{fontSize:"0.82rem",color:"rgba(255,255,255,0.7)",fontFamily:"'Nunito',sans-serif",position:"relative",zIndex:1}}>{trip.destination}</div>
-        {isOngoing && <div style={{position:"absolute",top:14,right:14,background:"#4ade80",color:"#14532d",borderRadius:20,padding:"4px 12px",fontSize:"0.72rem",fontWeight:700,fontFamily:"'Nunito',sans-serif",animation:"liveTagPulse 2s ease-in-out infinite",zIndex:2}}>● LIVE</div>}
+        <div style={{fontFamily:"'Fraunces Variable',serif",fontSize:"2rem",color:"white",lineHeight:1.1,marginBottom:4,position:"relative",zIndex:1}}>{trip.title}</div>
+        <div style={{fontSize:"0.82rem",color:"rgba(255,255,255,0.7)",fontFamily:"'Nunito Variable',sans-serif",position:"relative",zIndex:1}}>{trip.destination}</div>
+        {isOngoing && <div style={{position:"absolute",top:14,right:14,background:"#4ade80",color:"#14532d",borderRadius:20,padding:"4px 12px",fontSize:"0.72rem",fontWeight:700,fontFamily:"'Nunito Variable',sans-serif",animation:"liveTagPulse 2s ease-in-out infinite",zIndex:2}}>● LIVE</div>}
       </div>
       <div style={{background:"white",padding:"1rem 1.5rem",display:"flex",justifyContent:"space-between",alignItems:"center",transition:"background 0.2s ease",backgroundColor:hovered?"rgba(253,248,250,1)":"white"}}>
-        <div style={{fontSize:"0.85rem",color:"var(--text-soft)",fontFamily:"'Nunito',sans-serif"}}>
+        <div style={{fontSize:"0.85rem",color:"var(--text-soft)",fontFamily:"'Nunito Variable',sans-serif"}}>
           <Countdown startDate={trip.startDate}/>
         </div>
         <div style={{display:"flex",alignItems:"center",gap:"0.5rem"}}>
-          <div style={{fontSize:"0.75rem",color:"var(--text-muted)",fontFamily:"'Nunito',sans-serif"}}>Budget: {fmtINR(trip.budgetInr)}</div>
+          <div style={{fontSize:"0.75rem",color:"var(--text-muted)",fontFamily:"'Nunito Variable',sans-serif"}}>Budget: {fmtINR(trip.budgetInr)}</div>
           <span style={{color:"var(--blush-500)",fontSize:"1.1rem",transition:"transform 0.2s cubic-bezier(0.34,1.56,0.64,1)",transform:hovered?"translateX(3px)":"translateX(0)"}}>→</span>
         </div>
       </div>
@@ -321,15 +322,15 @@ function TripDetail({ slug, onBack }) {
             ←
           </button>
           <div style={{flex:1}}>
-            <div style={{fontFamily:"'Italiana',serif",fontSize:"1.4rem",color:"white",lineHeight:1.1}}>{trip.coverEmoji} {trip.title}</div>
-            <div style={{fontSize:"0.7rem",color:"rgba(255,255,255,0.6)",fontFamily:"'Nunito',sans-serif"}}>{trip.destination}</div>
+            <div style={{fontFamily:"'Fraunces Variable',serif",fontSize:"1.4rem",color:"white",lineHeight:1.1}}>{trip.coverEmoji} {trip.title}</div>
+            <div style={{fontSize:"0.7rem",color:"rgba(255,255,255,0.6)",fontFamily:"'Nunito Variable',sans-serif"}}>{trip.destination}</div>
           </div>
         </div>
         {/* Budget bar */}
         <div style={{background:"rgba(255,255,255,0.08)",borderRadius:12,padding:"0.75rem 1rem"}}>
           <div style={{display:"flex",justifyContent:"space-between",marginBottom:"0.4rem"}}>
-            <span style={{fontSize:"0.7rem",color:"rgba(255,255,255,0.6)",fontFamily:"'Nunito',sans-serif"}}>Budget {fmtINR(budget)}</span>
-            <span style={{fontSize:"0.7rem",color:"rgba(255,255,255,0.7)",fontFamily:"'Nunito',sans-serif"}}>Spent {fmtINR(spent)} · {spentPct}%</span>
+            <span style={{fontSize:"0.7rem",color:"rgba(255,255,255,0.6)",fontFamily:"'Nunito Variable',sans-serif"}}>Budget {fmtINR(budget)}</span>
+            <span style={{fontSize:"0.7rem",color:"rgba(255,255,255,0.7)",fontFamily:"'Nunito Variable',sans-serif"}}>Spent {fmtINR(spent)} · {spentPct}%</span>
           </div>
           <div style={{background:"rgba(255,255,255,0.15)",borderRadius:4,height:6,overflow:"hidden"}}>
             <div style={{
@@ -347,7 +348,7 @@ function TripDetail({ slug, onBack }) {
           <button key={t.key} onClick={()=>setTab(t.key)}
             style={{
               flexShrink:0,padding:"0.5rem 0.9rem",borderRadius:20,border:"none",cursor:"pointer",
-              fontFamily:"'Nunito',sans-serif",fontWeight:700,fontSize:"0.78rem",
+              fontFamily:"'Nunito Variable',sans-serif",fontWeight:700,fontSize:"0.78rem",
               background:tab===t.key?"var(--blush-500)":"white",
               color:tab===t.key?"white":"var(--text-soft)",
               boxShadow:tab===t.key?"0 4px 12px rgba(196,77,138,0.3)":"0 2px 8px rgba(0,0,0,0.06)",
@@ -398,15 +399,15 @@ function DashboardTab({ trip, days, activities, expenses, flights, budget, spent
         boxShadow:"0 8px 32px rgba(0,0,0,0.2)",
         animation:"heroIn 0.5s cubic-bezier(0.0,0.0,0.2,1) both",
       }}>
-        <div style={{fontSize:"0.7rem",color:"rgba(255,255,255,0.55)",fontFamily:"'Nunito',sans-serif",textTransform:"uppercase",letterSpacing:"0.15em",marginBottom:"0.5rem"}}>{trip.title}</div>
+        <div style={{fontSize:"0.7rem",color:"rgba(255,255,255,0.55)",fontFamily:"'Nunito Variable',sans-serif",textTransform:"uppercase",letterSpacing:"0.15em",marginBottom:"0.5rem"}}>{trip.title}</div>
         <div style={{
-          fontFamily:"'Italiana',serif",fontSize:"3rem",color:"white",lineHeight:1,
+          fontFamily:"'Fraunces Variable',serif",fontSize:"3rem",color:"white",lineHeight:1,
           animation:"countdownPulse 3s ease-in-out infinite",
         }}>
           {daysLeft===0?"🎉 It's Today!":daysLeft}
         </div>
-        {daysLeft>0 && <div style={{fontSize:"1rem",color:"rgba(255,255,255,0.6)",fontFamily:"'Nunito',sans-serif",marginTop:4}}>days until takeoff ✈️</div>}
-        <div style={{fontSize:"0.78rem",color:"rgba(255,255,255,0.45)",fontFamily:"'Nunito',sans-serif",marginTop:8}}>
+        {daysLeft>0 && <div style={{fontSize:"1rem",color:"rgba(255,255,255,0.6)",fontFamily:"'Nunito Variable',sans-serif",marginTop:4}}>days until takeoff ✈️</div>}
+        <div style={{fontSize:"0.78rem",color:"rgba(255,255,255,0.45)",fontFamily:"'Nunito Variable',sans-serif",marginTop:8}}>
           {new Date(trip.startDate).toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
         </div>
       </div>
@@ -428,8 +429,8 @@ function DashboardTab({ trip, days, activities, expenses, flights, budget, spent
           onMouseEnter={e=>e.currentTarget.style.transform="translateY(-2px)"}
           onMouseLeave={e=>e.currentTarget.style.transform="translateY(0)"}>
             <div style={{fontSize:"1.3rem",marginBottom:"0.3rem"}}>{icon}</div>
-            <div style={{fontSize:"0.65rem",color:"var(--text-muted)",textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:2,fontFamily:"'Nunito',sans-serif"}}>{label}</div>
-            <div style={{fontWeight:700,fontSize:"0.88rem",color,fontFamily:"'Nunito',sans-serif"}}>{val}</div>
+            <div style={{fontSize:"0.65rem",color:"var(--text-muted)",textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:2,fontFamily:"'Nunito Variable',sans-serif"}}>{label}</div>
+            <div style={{fontWeight:700,fontSize:"0.88rem",color,fontFamily:"'Nunito Variable',sans-serif"}}>{val}</div>
           </div>
         ))}
       </div>
@@ -520,7 +521,7 @@ function ItineraryTab({ days, activities, onToggle }) {
               style={{width:"100%",padding:"1rem 1.1rem",background:"none",border:"none",cursor:"pointer",textAlign:"left",display:"flex",alignItems:"center",gap:"0.75rem",transition:"background 0.15s ease"}}
               onMouseEnter={e=>e.currentTarget.style.background="rgba(253,248,250,0.6)"}
               onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
-              <div style={{width:40,height:40,borderRadius:12,flexShrink:0,background:"linear-gradient(135deg,#1a3a2a,#2d6a4f)",display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"'Nunito',sans-serif",fontSize:"1rem",fontWeight:800,color:"white",transition:"transform 0.2s cubic-bezier(0.34,1.56,0.64,1)",transform:isOpen?"scale(1.08)":"scale(1)"}}>
+              <div style={{width:40,height:40,borderRadius:12,flexShrink:0,background:"linear-gradient(135deg,#1a3a2a,#2d6a4f)",display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"'Nunito Variable',sans-serif",fontSize:"1rem",fontWeight:800,color:"white",transition:"transform 0.2s cubic-bezier(0.34,1.56,0.64,1)",transform:isOpen?"scale(1.08)":"scale(1)"}}>
                 {day.dayNumber}
               </div>
               <div style={{flex:1}}>
@@ -528,7 +529,7 @@ function ItineraryTab({ days, activities, onToggle }) {
                 <div style={{fontSize:"0.7rem",color:"var(--text-soft)",marginTop:2}}>{CITY_EMOJIS[day.city]||"📍"} {day.city} · {done}/{dayActivities.length} done</div>
               </div>
               <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:2}}>
-                {day.meals!=="Own"&&<span style={{fontSize:"0.6rem",background:"var(--sage-light)",color:"var(--sage-deep)",borderRadius:20,padding:"2px 8px",fontFamily:"'Nunito',sans-serif",fontWeight:600}}>🍽️ Incl.</span>}
+                {day.meals!=="Own"&&<span style={{fontSize:"0.6rem",background:"var(--sage-light)",color:"var(--sage-deep)",borderRadius:20,padding:"2px 8px",fontFamily:"'Nunito Variable',sans-serif",fontWeight:600}}>🍽️ Incl.</span>}
                 <span style={{color:"var(--text-muted)",fontSize:"0.9rem",transition:"transform 0.25s cubic-bezier(0.34,1.56,0.64,1)",transform:isOpen?"rotate(180deg)":"rotate(0deg)"}}>▼</span>
               </div>
             </button>
@@ -536,8 +537,8 @@ function ItineraryTab({ days, activities, onToggle }) {
             {isOpen && (
               <div style={{padding:"0 1.1rem 1.1rem",borderTop:"1px solid var(--warm-100)",animation:"dayExpandIn 0.35s cubic-bezier(0.34,1.56,0.64,1) both"}}>
                 <div style={{display:"flex",gap:"0.5rem",flexWrap:"wrap",margin:"0.75rem 0"}}>
-                  {day.hotel&&<span style={{fontSize:"0.72rem",background:"var(--warm-50)",color:"var(--text-soft)",borderRadius:20,padding:"3px 10px",border:"1px solid var(--warm-200)",fontFamily:"'Nunito',sans-serif"}}>🏨 {day.hotel}</span>}
-                  <span style={{fontSize:"0.72rem",background:"var(--warm-50)",color:"var(--text-soft)",borderRadius:20,padding:"3px 10px",border:"1px solid var(--warm-200)",fontFamily:"'Nunito',sans-serif"}}>🍽️ {day.meals}</span>
+                  {day.hotel&&<span style={{fontSize:"0.72rem",background:"var(--warm-50)",color:"var(--text-soft)",borderRadius:20,padding:"3px 10px",border:"1px solid var(--warm-200)",fontFamily:"'Nunito Variable',sans-serif"}}>🏨 {day.hotel}</span>}
+                  <span style={{fontSize:"0.72rem",background:"var(--warm-50)",color:"var(--text-soft)",borderRadius:20,padding:"3px 10px",border:"1px solid var(--warm-200)",fontFamily:"'Nunito Variable',sans-serif"}}>🍽️ {day.meals}</span>
                 </div>
                 <p style={{fontSize:"0.82rem",color:"var(--text-soft)",lineHeight:1.6,marginBottom:"1rem"}}>{day.description}</p>
                 <div style={{fontSize:"0.68rem",fontWeight:700,color:"var(--text-muted)",textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:"0.6rem"}}>Checklist</div>
@@ -569,7 +570,7 @@ function ItineraryTab({ days, activities, onToggle }) {
                         <div style={{fontSize:"0.88rem",fontWeight:700,color:a.completed?"#aaa":"#1a1a1a",textDecoration:a.completed?"line-through":"none",transition:"color 0.2s ease"}}>{a.title}</div>
                         {a.description&&<div style={{fontSize:"0.75rem",color:a.completed?"#bbb":"#555",marginTop:2,lineHeight:1.4}}>{a.description}</div>}
                       </div>
-                      {a.timeSlot&&<span style={{fontSize:"0.65rem",color:"var(--text-muted)",background:"var(--warm-100)",borderRadius:6,padding:"2px 6px",flexShrink:0,fontFamily:"'Nunito',sans-serif",fontWeight:600}}>{a.timeSlot}</span>}
+                      {a.timeSlot&&<span style={{fontSize:"0.65rem",color:"var(--text-muted)",background:"var(--warm-100)",borderRadius:6,padding:"2px 6px",flexShrink:0,fontFamily:"'Nunito Variable',sans-serif",fontWeight:600}}>{a.timeSlot}</span>}
                     </button>
                   ))}
                 </div>
@@ -596,7 +597,7 @@ function ExpensesTab({ trip, expenses, days, rate, onAdd, onDelete }) {
   const [form, setForm] = useState({
     tripId:trip.id,dayNumber:"",person:"Vikas",description:"",
     amountVnd:"",amountInrInput:"",inputCurrency:cc,
-    category:"Food & Dining",date:new Date().toISOString().split("T")[0],
+    category:"Food & Dining",date:localISO(),
     exchangeRate:rate||fb
   });
 
@@ -607,20 +608,20 @@ function ExpensesTab({ trip, expenses, days, rate, onAdd, onDelete }) {
   return (
     <div>
       <div style={{background:"linear-gradient(135deg,#1a3a2a,#2d6a4f)",borderRadius:20,padding:"1.25rem",marginBottom:"1.25rem",color:"white",animation:"heroIn 0.5s ease both"}}>
-        <div style={{fontSize:"0.65rem",color:"rgba(255,255,255,0.6)",textTransform:"uppercase",letterSpacing:"0.15em",fontFamily:"'Nunito',sans-serif",marginBottom:4}}>Total Spent</div>
-        <div style={{fontFamily:"'Italiana',serif",fontSize:"2.5rem"}}>{fmtINR(total)}</div>
+        <div style={{fontSize:"0.65rem",color:"rgba(255,255,255,0.6)",textTransform:"uppercase",letterSpacing:"0.15em",fontFamily:"'Nunito Variable',sans-serif",marginBottom:4}}>Total Spent</div>
+        <div style={{fontFamily:"'Fraunces Variable',serif",fontSize:"2.5rem"}}>{fmtINR(total)}</div>
         <div style={{display:"flex",gap:"1.5rem",marginTop:"0.75rem"}}>
           {[["Vikas",vikasTotal],["Varsha",varshaTotal]].map(([name,amt])=>(
             <div key={name}>
-              <div style={{fontSize:"0.6rem",color:"rgba(255,255,255,0.55)",fontFamily:"'Nunito',sans-serif"}}>{name}</div>
-              <div style={{fontSize:"0.95rem",fontWeight:700,fontFamily:"'Nunito',sans-serif"}}>{fmtINR(amt)}</div>
+              <div style={{fontSize:"0.6rem",color:"rgba(255,255,255,0.55)",fontFamily:"'Nunito Variable',sans-serif"}}>{name}</div>
+              <div style={{fontSize:"0.95rem",fontWeight:700,fontFamily:"'Nunito Variable',sans-serif"}}>{fmtINR(amt)}</div>
             </div>
           ))}
         </div>
       </div>
 
       <button onClick={()=>{ setForm(p=>({...p,exchangeRate:rate||fb,tripId:trip.id,inputCurrency:cc})); setModal(true); }}
-        style={{width:"100%",padding:"0.85rem",background:"var(--blush-500)",border:"none",borderRadius:14,color:"white",fontWeight:700,fontSize:"0.9rem",cursor:"pointer",fontFamily:"'Nunito',sans-serif",marginBottom:"1rem",boxShadow:"0 4px 16px rgba(196,77,138,0.3)",transition:"all 0.2s cubic-bezier(0.34,1.56,0.64,1)"}}
+        style={{width:"100%",padding:"0.85rem",background:"var(--blush-500)",border:"none",borderRadius:14,color:"white",fontWeight:700,fontSize:"0.9rem",cursor:"pointer",fontFamily:"'Nunito Variable',sans-serif",marginBottom:"1rem",boxShadow:"0 4px 16px rgba(196,77,138,0.3)",transition:"all 0.2s cubic-bezier(0.34,1.56,0.64,1)"}}
         onMouseEnter={e=>{ e.currentTarget.style.transform="translateY(-1px)"; e.currentTarget.style.boxShadow="0 6px 22px rgba(196,77,138,0.4)"; }}
         onMouseLeave={e=>{ e.currentTarget.style.transform="translateY(0)"; e.currentTarget.style.boxShadow="0 4px 16px rgba(196,77,138,0.3)"; }}>
         + Add Expense in {cc}
@@ -678,7 +679,7 @@ function ExpensesTab({ trip, expenses, days, rate, onAdd, onDelete }) {
                   <div style={{display:"flex",gap:"0.5rem",marginBottom:"0.75rem"}}>
                     {[cc,"INR"].map(cur=>(
                       <button key={cur} onClick={()=>setForm(p=>({...p,inputCurrency:cur,amountVnd:"",amountInrInput:""}))}
-                        style={{flex:1,padding:"0.6rem",borderRadius:12,border:"none",cursor:"pointer",fontFamily:"'Nunito',sans-serif",fontWeight:700,fontSize:"0.88rem",background:form.inputCurrency===cur?"var(--blush-500)":"var(--warm-50)",color:form.inputCurrency===cur?"white":"var(--text-dark)",boxShadow:form.inputCurrency===cur?"0 4px 12px rgba(196,77,138,0.3)":"none",transition:"all 0.2s cubic-bezier(0.34,1.56,0.64,1)"}}>
+                        style={{flex:1,padding:"0.6rem",borderRadius:12,border:"none",cursor:"pointer",fontFamily:"'Nunito Variable',sans-serif",fontWeight:700,fontSize:"0.88rem",background:form.inputCurrency===cur?"var(--blush-500)":"var(--warm-50)",color:form.inputCurrency===cur?"white":"var(--text-dark)",boxShadow:form.inputCurrency===cur?"0 4px 12px rgba(196,77,138,0.3)":"none",transition:"all 0.2s cubic-bezier(0.34,1.56,0.64,1)"}}>
                         {cur===cc?`${trip.countryFlag||"🌏"} ${cc} (${cs})`:"🇮🇳 INR (₹)"}
                       </button>
                     ))}
@@ -725,9 +726,9 @@ function ConverterTab({ rate, trip }) {
   return (
     <div>
       <div style={{background:"linear-gradient(135deg,#1a3a2a,#2d6a4f)",borderRadius:20,padding:"1.5rem",marginBottom:"1.25rem",textAlign:"center",color:"white",animation:"heroIn 0.5s ease both"}}>
-        <div style={{fontSize:"0.65rem",color:"rgba(255,255,255,0.6)",textTransform:"uppercase",letterSpacing:"0.15em",marginBottom:8,fontFamily:"'Nunito',sans-serif"}}>Live Exchange Rate</div>
-        <div style={{fontFamily:"'Nunito',sans-serif",fontSize:"1.9rem",fontWeight:800,letterSpacing:"-0.5px"}}>1 INR = {r.toFixed(2)} {cc}</div>
-        <div style={{fontSize:"0.72rem",color:"rgba(255,255,255,0.5)",marginTop:4,fontFamily:"'Nunito',sans-serif"}}>{rate?"Live rate from ExchangeRate-API":`Using fallback rate · 1 INR ≈ ${r} ${cc}`}</div>
+        <div style={{fontSize:"0.65rem",color:"rgba(255,255,255,0.6)",textTransform:"uppercase",letterSpacing:"0.15em",marginBottom:8,fontFamily:"'Nunito Variable',sans-serif"}}>Live Exchange Rate</div>
+        <div style={{fontFamily:"'Nunito Variable',sans-serif",fontSize:"1.9rem",fontWeight:800,letterSpacing:"-0.5px"}}>1 INR = {r.toFixed(2)} {cc}</div>
+        <div style={{fontSize:"0.72rem",color:"rgba(255,255,255,0.5)",marginTop:4,fontFamily:"'Nunito Variable',sans-serif"}}>{rate?"Live rate from ExchangeRate-API":`Using fallback rate · 1 INR ≈ ${r} ${cc}`}</div>
       </div>
       <div className="card">
         <div className="form-group">
@@ -797,7 +798,7 @@ function WeightTracker() {
                 <div style={{width:`${pct}%`,height:"100%",background:c,borderRadius:4,transition:"width 0.8s ease"}}/>
               </div>
               <input type="number" min="0" max="30" step="0.1" value={val} onChange={e=>set(e.target.value)}
-                placeholder="kg" style={{width:56,padding:"0.25rem 0.4rem",borderRadius:8,border:"1px solid var(--warm-200)",fontFamily:"'Nunito',sans-serif",fontSize:"0.8rem",textAlign:"center"}}/>
+                placeholder="kg" style={{width:56,padding:"0.25rem 0.4rem",borderRadius:8,border:"1px solid var(--warm-200)",fontFamily:"'Nunito Variable',sans-serif",fontSize:"0.8rem",textAlign:"center"}}/>
             </div>
             {Number(val)>20&&<div style={{fontSize:"0.7rem",color:"#f87171",marginTop:3}}>⚠️ Over! Remove {(Number(val)-20).toFixed(1)} kg</div>}
           </div>
@@ -848,7 +849,7 @@ function ChecklistSubTab({tripId}) {
       <div style={{background:"white",borderRadius:16,padding:"1rem",marginBottom:"1rem",border:"1px solid var(--warm-100)"}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"0.5rem"}}>
           <div style={{fontWeight:700,fontSize:"0.88rem"}}>✅ Overall Progress</div>
-          <span style={{fontFamily:"'Bodoni Moda',serif",fontSize:"1.1rem",color:"var(--blush-500)",fontWeight:700}}>{pct}%</span>
+          <span style={{fontFamily:"'Fraunces Variable',serif",fontSize:"1.1rem",color:"var(--blush-500)",fontWeight:700}}>{pct}%</span>
         </div>
         <div style={{height:7,background:"var(--warm-100)",borderRadius:4,overflow:"hidden",marginBottom:"0.4rem"}}>
           <div style={{width:`${pct}%`,height:"100%",background:"var(--blush-400)",borderRadius:4,transition:"width 0.8s ease"}}/>
@@ -963,7 +964,7 @@ function OutfitSubTab({tripId, person, days}) {
           <div style={{fontWeight:700,fontSize:"0.95rem",color}}>{person==="Vikas"?"👔":"👗"} {person}'s Outfits</div>
           <div style={{fontSize:"0.72rem",color:"var(--text-muted)"}}>{days?.length||0} days · {total} outfit{total!==1?"s":""} planned</div>
         </div>
-        <div style={{fontFamily:"'Bodoni Moda',serif",fontSize:"2.2rem",color,opacity:0.25}}>{total}</div>
+        <div style={{fontFamily:"'Fraunces Variable',serif",fontSize:"2.2rem",color,opacity:0.25}}>{total}</div>
       </div>
 
       {(days||[]).map((day,di)=>{
@@ -1002,7 +1003,7 @@ function OutfitSubTab({tripId, person, days}) {
                           <div style={{fontSize:"0.62rem",color:"var(--text-muted)"}}>{sub}</div>
                         </div>
                         <button onClick={()=>{setAdding({dayNum:day.dayNumber,section:s});setNewText("");}}
-                          style={{background:color+"18",border:"none",borderRadius:7,padding:"0.2rem 0.55rem",cursor:"pointer",color,fontSize:"0.7rem",fontWeight:700,fontFamily:"'Nunito',sans-serif"}}>
+                          style={{background:color+"18",border:"none",borderRadius:7,padding:"0.2rem 0.55rem",cursor:"pointer",color,fontSize:"0.7rem",fontWeight:700,fontFamily:"'Nunito Variable',sans-serif"}}>
                           + Add
                         </button>
                       </div>
@@ -1181,7 +1182,7 @@ function PackingTab({ tripId, trip, days }) {
         {PACK_TABS.map((t,i)=>(
           <button key={t.key} onClick={()=>setPackTab(t.key)} style={{
             flexShrink:0,padding:"0.42rem 0.8rem",borderRadius:18,border:"none",cursor:"pointer",
-            fontFamily:"'Nunito',sans-serif",fontWeight:700,fontSize:"0.74rem",
+            fontFamily:"'Nunito Variable',sans-serif",fontWeight:700,fontSize:"0.74rem",
             background:packTab===t.key?"var(--blush-500)":"var(--warm-50)",
             color:packTab===t.key?"white":"var(--text-soft)",
             boxShadow:packTab===t.key?"0 3px 10px rgba(196,77,138,0.28)":"none",
@@ -1213,7 +1214,7 @@ function FlightsTab({ flights, onUpdate }) {
 
   return (
     <div>
-      <div style={{fontSize:"0.78rem",color:"var(--text-soft)",marginBottom:"1rem",padding:"0.75rem",background:"rgba(196,77,138,0.06)",borderRadius:10,border:"1px solid rgba(196,77,138,0.15)",fontFamily:"'Nunito',sans-serif"}}>
+      <div style={{fontSize:"0.78rem",color:"var(--text-soft)",marginBottom:"1rem",padding:"0.75rem",background:"rgba(196,77,138,0.06)",borderRadius:10,border:"1px solid rgba(196,77,138,0.15)",fontFamily:"'Nunito Variable',sans-serif"}}>
         ✈️ Book flights and update details below. Tap any flight to edit.
       </div>
       <div style={{display:"flex",flexDirection:"column",gap:"0.75rem"}}>
@@ -1288,7 +1289,7 @@ function DocumentsTab({ documents, tripId, onAdd, onUpdate }) {
   return (
     <div>
       <button onClick={()=>{ setEditDoc(null); setForm({tripId,title:"",content:"",type:"general"}); setModal(true); }}
-        style={{width:"100%",padding:"0.85rem",background:"var(--blush-500)",border:"none",borderRadius:14,color:"white",fontWeight:700,fontSize:"0.9rem",cursor:"pointer",fontFamily:"'Nunito',sans-serif",marginBottom:"1rem",transition:"all 0.2s cubic-bezier(0.34,1.56,0.64,1)"}}
+        style={{width:"100%",padding:"0.85rem",background:"var(--blush-500)",border:"none",borderRadius:14,color:"white",fontWeight:700,fontSize:"0.9rem",cursor:"pointer",fontFamily:"'Nunito Variable',sans-serif",marginBottom:"1rem",transition:"all 0.2s cubic-bezier(0.34,1.56,0.64,1)"}}
         onMouseEnter={e=>{ e.currentTarget.style.transform="translateY(-1px)"; e.currentTarget.style.boxShadow="0 6px 22px rgba(196,77,138,0.4)"; }}
         onMouseLeave={e=>{ e.currentTarget.style.transform="translateY(0)"; e.currentTarget.style.boxShadow="none"; }}>
         + Add Document

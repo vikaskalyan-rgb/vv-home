@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Icon } from "../components/Icons";
+import { openDocument, toast, confirmDialog } from "../lib/ui";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
 const DAYS    = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
@@ -16,7 +17,8 @@ function generateMilkPDF({ month, year, logs, settings, daysInMonth, deliveredDa
     const key = `${year}-${String(month+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
     const log = logs[key];
     const dayName = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][new Date(year,month,d).getDay()];
-    days.push({ day:d, dayName, key, delivered:log?.delivered||false, packets:log?.delivered?(log.packets||settings.defaultPackets):0 });
+    const upcoming = new Date(year,month,d) > new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate());
+    days.push({ day:d, dayName, key, upcoming, delivered:log?.delivered||false, packets:log?.delivered?(log.packets||settings.defaultPackets):0 });
   }
   return `<!DOCTYPE html>
 <html lang="en">
@@ -63,6 +65,7 @@ function generateMilkPDF({ month, year, logs, settings, daysInMonth, deliveredDa
   .cal-cell.delivered{background:linear-gradient(135deg,#2d7a4f,#1a5a35);color:white;}
   .cal-cell.not-delivered{background:#fdf0f5;color:#e88ab0;border:1px solid #f5d0e0;}
   .cal-cell.empty{background:transparent;}
+  .cal-cell.upcoming{background:#fafafa;color:#c8c8c8;border:1px dashed #e8e8e8;}
   .cal-cell .packets-badge{font-size:0.5rem;font-weight:800;background:rgba(255,255,255,0.25);border-radius:6px;padding:1px 4px;color:white;line-height:1.2;}
   .cal-cell.not-delivered .packets-badge{display:none;}
   .table-section{padding:0 2rem 1.5rem;}
@@ -102,7 +105,7 @@ function generateMilkPDF({ month, year, logs, settings, daysInMonth, deliveredDa
   </div>
   <div class="stats">
     <div class="stat"><div class="stat-num">${deliveredDays}</div><div class="stat-lbl">Delivered</div></div>
-    <div class="stat"><div class="stat-num">${daysInMonth-deliveredDays}</div><div class="stat-lbl">Not Delivered</div></div>
+    <div class="stat"><div class="stat-num">${days.filter(d=>!d.delivered&&!d.upcoming).length}</div><div class="stat-lbl">Not Delivered</div></div>
     <div class="stat"><div class="stat-num">${totalPackets}</div><div class="stat-lbl">Total Packets</div></div>
     <div class="stat"><div class="stat-num cost">₹${totalCost}</div><div class="stat-lbl">Amount Due</div></div>
   </div>
@@ -115,7 +118,7 @@ function generateMilkPDF({ month, year, logs, settings, daysInMonth, deliveredDa
     <div class="cal-grid">
       ${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d=>`<div class="cal-header">${d}</div>`).join("")}
       ${Array(new Date(year,month,1).getDay()).fill('<div class="cal-cell empty"></div>').join("")}
-      ${days.map(d=>{const extraPkts=d.packets>settings.defaultPackets;return `<div class="cal-cell ${d.delivered?"delivered":"not-delivered"}"><span>${d.day}</span>${d.delivered&&extraPkts?`<span class="packets-badge">${d.packets}p</span>`:""}</div>`;}).join("")}
+      ${days.map(d=>{const extraPkts=d.packets>settings.defaultPackets;return `<div class="cal-cell ${d.delivered?"delivered":d.upcoming?"upcoming":"not-delivered"}"><span>${d.day}</span>${d.delivered&&extraPkts?`<span class="packets-badge">${d.packets}p</span>`:""}</div>`;}).join("")}
     </div>
     <div style="display:flex;gap:1rem;margin-top:0.75rem;font-size:0.68rem;font-weight:700;color:#666;">
       <span style="display:flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:3px;background:linear-gradient(135deg,#2d7a4f,#1a5a35);display:inline-block;"></span> Delivered</span>
@@ -128,7 +131,7 @@ function generateMilkPDF({ month, year, logs, settings, daysInMonth, deliveredDa
       <thead><tr><th>Date</th><th>Day</th><th>Status</th><th>Packets</th><th>Amount</th></tr></thead>
       <tbody>
         ${days.filter(d=>d.delivered).map(d=>`<tr><td>${String(d.day).padStart(2,"0")} ${monthName.slice(0,3)}</td><td>${d.dayName}</td><td><span class="status-pill delivered">✓ Delivered</span></td><td>${d.packets} pkt${d.packets>1?"s":""}</td><td>₹${d.packets*settings.pricePerPacket}</td></tr>`).join("")}
-        ${days.filter(d=>!d.delivered).map(d=>`<tr><td style="color:#bbb">${String(d.day).padStart(2,"0")} ${monthName.slice(0,3)}</td><td style="color:#bbb">${d.dayName}</td><td><span class="status-pill not-delivered">✕ Not Delivered</span></td><td style="color:#bbb">—</td><td style="color:#bbb">—</td></tr>`).join("")}
+        ${days.filter(d=>!d.delivered&&!d.upcoming).map(d=>`<tr><td style="color:#bbb">${String(d.day).padStart(2,"0")} ${monthName.slice(0,3)}</td><td style="color:#bbb">${d.dayName}</td><td><span class="status-pill not-delivered">✕ Not Delivered</span></td><td style="color:#bbb">—</td><td style="color:#bbb">—</td></tr>`).join("")}
         <tr class="total-row"><td colspan="3">Total</td><td>${totalPackets} packets</td><td>₹${totalCost}</td></tr>
       </tbody>
     </table>
@@ -288,34 +291,66 @@ export default function Milk() {
   const firstDay=new Date(year,month,1).getDay();
   const ds=(d)=>`${year}-${String(month+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
 
-  const saveLog=async(key,e)=>{
-    try{ await fetch(`${API_URL}/milk`,{method:"POST",headers:HDR,body:JSON.stringify({date:key,delivered:e.delivered,packets:e.packets})}); }catch{}
+  const saveLog=async(key,e,prevVal)=>{
+    try{
+      const r=await fetch(`${API_URL}/milk`,{method:"POST",headers:HDR,body:JSON.stringify({date:key,delivered:e.delivered,packets:e.packets})});
+      if(!r.ok) throw new Error();
+    }catch{
+      // roll back so the calendar never shows something that isn't saved
+      setLogs(p=>{ const n={...p}; if(prevVal) n[key]=prevVal; else delete n[key]; return n; });
+    }
   };
 
+  const isFuture=(day)=>new Date(year,month,day) > new Date(now.getFullYear(),now.getMonth(),now.getDate());
+
   const tap=(day)=>{
+    if(isFuture(day)) return;
     const key=ds(day), ex=logs[key];
     if(ex){
       setEditModal({day,key,delivered:ex.delivered,packets:ex.packets||settings.defaultPackets});
     } else {
       const e={delivered:true,packets:settings.defaultPackets};
-      // Animate
       setTapAnim(p=>({...p,[key]:"delivered"}));
       setTimeout(()=>setTapAnim(p=>{const n={...p};delete n[key];return n;}),520);
       setLogs(p=>({...p,[key]:e}));
-      saveLog(key,e);
-      showToast(`Delivered on ${day} ${MONTHS[month]} ✅`);
+      saveLog(key,e,undefined);
+      toast(`${day} ${MONTHS[month].slice(0,3)} · ${e.packets} packet${e.packets>1?"s":""} delivered`);
     }
+  };
+
+  // Mark every unmarked day up to today as delivered (for when you forget for a few days)
+  const fillMonth=async()=>{
+    const last = (year===now.getFullYear()&&month===now.getMonth()) ? now.getDate() : daysInMonth;
+    const missing=[];
+    for(let d=1; d<=last; d++){ if(!isFuture(d) && !logs[ds(d)]) missing.push(d); }
+    if(!missing.length){ toast("Every day so far is already marked"); return; }
+    const ok=await confirmDialog({
+      title:`Mark ${missing.length} day${missing.length>1?"s":""} as delivered?`,
+      message:`All unmarked days in ${MONTHS[month]} up to ${last===daysInMonth?"month end":"today"} get ${settings.defaultPackets} packet${settings.defaultPackets>1?"s":""}. Days you've already marked stay as they are.`,
+      confirmLabel:"Mark delivered", icon:"🥛",
+    });
+    if(!ok) return;
+    const e={delivered:true,packets:settings.defaultPackets};
+    setLogs(p=>{ const n={...p}; missing.forEach(d=>{ n[ds(d)]=e; }); return n; });
+    let failed=0;
+    for(const d of missing){
+      try{ const r=await fetch(`${API_URL}/milk`,{method:"POST",headers:HDR,body:JSON.stringify({date:ds(d),...e}),__silent:true}); if(!r.ok) throw 0; }
+      catch{ failed++; setLogs(p=>{ const n={...p}; delete n[ds(d)]; return n; }); }
+    }
+    if(failed) toast.error(`${failed} day${failed>1?"s":""} couldn't be saved — try again`);
+    else toast(`${missing.length} day${missing.length>1?"s":""} marked`);
   };
 
   const saveEdit=()=>{
     const e={delivered:editModal.delivered,packets:Number(editModal.packets)||settings.defaultPackets};
+    const prevVal=logs[editModal.key];
     const anim=editModal.delivered?"delivered":"notdelivered";
     setTapAnim(p=>({...p,[editModal.key]:anim}));
     setTimeout(()=>setTapAnim(p=>{const n={...p};delete n[editModal.key];return n;}),520);
     setLogs(p=>({...p,[editModal.key]:e}));
-    saveLog(editModal.key,e);
+    saveLog(editModal.key,e,prevVal);
     setEditModal(null);
-    showToast("Updated!");
+    toast(e.delivered?`Updated · ${e.packets} packet${e.packets>1?"s":""}`:"Marked as not delivered");
   };
 
   const unmark=()=>{
@@ -324,12 +359,15 @@ export default function Milk() {
     setLogs(p=>{ const n={...p}; delete n[editModal.key]; return n; });
     fetch(`${API_URL}/milk/delete`,{method:"POST",headers:HDR,body:JSON.stringify({date:editModal.key})}).catch(()=>{});
     setEditModal(null);
-    showToast("Unmarked");
+    toast("Cleared");
   };
 
   const saveSettings=async()=>{
-    try{ await fetch(`${API_URL}/milk/settings`,{method:"PUT",headers:HDR,body:JSON.stringify(settings)}); }catch{}
-    setSettingsModal(false); showToast("Saved!");
+    try{
+      const r=await fetch(`${API_URL}/milk/settings`,{method:"PUT",headers:HDR,body:JSON.stringify(settings)});
+      if(!r.ok) return;
+      setSettingsModal(false); toast("Milk settings saved");
+    }catch{}
   };
 
   const changePackets=(delta)=>{
@@ -346,7 +384,9 @@ export default function Milk() {
   const cost=pkts*Number(settings.pricePerPacket||0);
 
   const cDel  = useCountUp(del,  700);
-  const cNot  = useCountUp(daysInMonth-del, 700);
+  let notDel=0;
+  for(let d=1;d<=daysInMonth;d++){ if(!logs[ds(d)]?.delivered && !isFuture(d)) notDel++; }
+  const cNot  = useCountUp(notDel, 700);
   const cPkts = useCountUp(pkts, 800);
   const cCost = useCountUp(cost, 900);
 
@@ -354,62 +394,45 @@ export default function Milk() {
   const next=()=>{ setNavDir("left");  setCalKey(k=>k+1); month===11?(setMonth(0),setYear(y=>y+1)):setMonth(m=>m+1); };
 
   const downloadPDF=()=>{
-    setGenerating(true);
-    try{
-      const html=generateMilkPDF({month,year,logs,settings,daysInMonth,deliveredDays:del,totalPackets:pkts,totalCost:cost});
-      const blob=new Blob([html],{type:"text/html"});
-      const url=URL.createObjectURL(blob);
-      const win=window.open(url,"_blank");
-      if(win) win.onload=()=>URL.revokeObjectURL(url);
-      showToast("Statement opened! Use Print → Save as PDF 🖨️");
-    }catch{ showToast("Error generating statement"); }
-    setGenerating(false);
+    const html=generateMilkPDF({month,year,logs,settings,daysInMonth,deliveredDays:del,totalPackets:pkts,totalCost:cost});
+    openDocument({ html, title:`Milk statement · ${MONTHS[month]} ${year}`, filename:`Milk-Statement-${MONTHS[month]}-${year}.pdf` });
   };
 
   return (
     <div>
       {/* ── Header ── */}
-      <div className="page-header flex justify-between items-center" style={{flexWrap:"wrap",gap:"0.75rem"}}>
-        <div style={{animation:"headerReveal 0.5s cubic-bezier(0.0,0.0,0.2,1) both"}}>
-          <h1 className="page-title">
-            <Icon.Milk size={28} style={{verticalAlign:"middle",marginRight:8,color:"var(--blush-400)"}}/>
-            <em style={{fontStyle:"italic",color:"var(--blush-500)"}}>Milk Delivery</em>
-          </h1>
-          <p className="page-subtitle">Tap to mark · Tap again to edit</p>
+      <div className="page-header vv-page-head">
+        <div>
+          <h1 className="page-title">Milk delivery</h1>
+          <p className="page-subtitle">Tap a day to mark it · tap again to edit</p>
         </div>
-        <div className="flex gap-sm" style={{animation:mounted?"dropIn 0.5s cubic-bezier(0.34,1.56,0.64,1) 0.2s both":"none"}}>
-          <button className="btn btn-secondary btn-sm" onClick={()=>setSettingsModal(true)}>
-            <Icon.Settings size={14}/> Settings
-          </button>
-          <button
-            className="btn btn-primary btn-sm"
-            onClick={downloadPDF}
-            disabled={generating}
-            style={{
-              background:"#1a4a2e", border:"none", gap:"0.3rem",
-              animation:generating?"statementGlow 0.8s ease-in-out infinite":"none",
-              transition:"all 0.2s cubic-bezier(0.34,1.56,0.64,1)",
-            }}
-          >
-            {generating?"...":"📄 Statement"}
+        <div className="vv-head-actions">
+          <button className="vv-icon-btn" onClick={()=>setSettingsModal(true)} aria-label="Milk settings" title="Settings">
+            <Icon.Settings size={17}/>
           </button>
         </div>
       </div>
 
-      {/* ── Stat Cards ── */}
-      <div className="stats-grid">
+      <div className="vv-action-row">
+        <button className="btn btn-primary" onClick={downloadPDF} style={{background:"linear-gradient(180deg,#2d7a4f,#1a4a2e)",boxShadow:"0 6px 16px -6px rgba(26,74,46,.55)"}}>
+          <Icon.FileText size={16}/> {MONTHS[month].slice(0,3)} statement
+        </button>
+        <button className="btn btn-secondary" onClick={fillMonth}>
+          <Icon.Check size={16}/> Mark missed days
+        </button>
+      </div>
+
+      {/* ── Summary strip ── */}
+      <div className="vv-summary">
         {[
-          {cls:"sage",     label:"Delivered",     val:cDel,  suffix:" days", delay:"0.05s"},
-          {cls:"pink",     label:"Not Delivered",  val:cNot,  suffix:" days", delay:"0.12s"},
-          {cls:"lavender", label:"Total Packets",  val:cPkts, suffix:"",      delay:"0.19s"},
-          {cls:"mauve",    label:"Monthly Cost",   val:cCost, prefix:"₹",    delay:"0.26s"},
-        ].map(({cls,label,val,prefix,suffix,delay})=>(
-          <div key={label} className={`stat-card ${cls}`}
-            style={{animation:mounted?`milkStatIn 0.55s cubic-bezier(0.34,1.56,0.64,1) ${delay} both`:"none"}}>
-            <div className="stat-label">{label}</div>
-            <div className="stat-value" style={{fontSize:"1.3rem"}}>
-              {prefix}{val.toLocaleString("en-IN")}{suffix}
-            </div>
+          ["Delivered", `${cDel} days`],
+          ["Missed", `${cNot} days`],
+          ["Packets", cPkts],
+          ["This month", `₹${cCost.toLocaleString("en-IN")}`],
+        ].map(([l,v],i)=>(
+          <div key={l} className={`vv-summary-cell ${i===3?"hero":""}`}>
+            <div className="vv-summary-label">{l}</div>
+            <div className="vv-summary-value vv-num">{v}</div>
           </div>
         ))}
       </div>
@@ -417,29 +440,13 @@ export default function Milk() {
       {/* ── Calendar Card ── */}
       <div className="card" style={{animation:mounted?"milkStatIn 0.5s ease 0.32s both":"none"}}>
         {/* Month nav */}
-        <div className="flex justify-between items-center" style={{marginBottom:"1.5rem"}}>
-          <button className="btn btn-ghost btn-sm" onClick={prev}
-            onMouseDown={e=>e.currentTarget.style.transform="scale(0.88)"}
-            onMouseUp={e=>e.currentTarget.style.transform="scale(1)"}
-            style={{transition:"transform 0.15s cubic-bezier(0.34,1.56,0.64,1)"}}>
-            <Icon.ChevronLeft size={16}/> Prev
-          </button>
-          <h2
-            key={`${month}-${year}`}
-            className="font-serif"
-            style={{
-              fontSize:"1.4rem", fontWeight:600,
-              animation:`${navDir==="left"?"milkMonthIn":"milkMonthInLeft"} 0.35s cubic-bezier(0.34,1.56,0.64,1) both`,
-            }}
-          >
-            {MONTHS[month]} {year}
+        <div className="vv-month-nav">
+          <button className="vv-icon-btn" onClick={prev} aria-label="Previous month"><Icon.ChevronLeft size={18}/></button>
+          <h2 key={`${month}-${year}`} className="vv-month-title" aria-live="polite"
+            style={{animation:`${navDir==="left"?"milkMonthIn":"milkMonthInLeft"} 0.3s ease both`}}>
+            {MONTHS[month]} <span>{year}</span>
           </h2>
-          <button className="btn btn-ghost btn-sm" onClick={next}
-            onMouseDown={e=>e.currentTarget.style.transform="scale(0.88)"}
-            onMouseUp={e=>e.currentTarget.style.transform="scale(1)"}
-            style={{transition:"transform 0.15s cubic-bezier(0.34,1.56,0.64,1)"}}>
-            Next <Icon.ChevronRight size={16}/>
-          </button>
+          <button className="vv-icon-btn" onClick={next} aria-label="Next month"><Icon.ChevronRight size={18}/></button>
         </div>
 
         {loading ? (
@@ -470,8 +477,10 @@ export default function Milk() {
               return (
                 <button
                   key={day}
-                  className={`cal-day ${log?(isDelivered?"delivered":"not-delivered"):""} ${isToday?"today":""}`}
+                  className={`cal-day ${log?(isDelivered?"delivered":"not-delivered"):""} ${isToday?"today":""} ${isFuture(day)?"future":""}`}
                   onClick={()=>tap(day)}
+                  disabled={isFuture(day)}
+                  aria-label={`${day} ${MONTHS[month]}: ${log?(isDelivered?`delivered, ${log.packets} packets`:"not delivered"):isFuture(day)?"upcoming":"not marked"}`}
                   style={{
                     position:"relative", userSelect:"none",
                     flexDirection:"column", display:"flex",
@@ -503,12 +512,7 @@ export default function Milk() {
                       {log.packets}p
                     </span>
                   )}
-                  {log && (
-                    <span style={{
-                      position:"absolute", top:1, right:2,
-                      fontSize:"0.4rem", opacity:0.6,
-                    }}>✏️</span>
-                  )}
+
                 </button>
               );
             })}
@@ -524,7 +528,7 @@ export default function Milk() {
           }}
         >
           ₹{settings.pricePerPacket}/packet · Default: {settings.defaultPackets}/day ·{" "}
-          <strong style={{color:"var(--blush-500)",fontFamily:"'Bodoni Moda',serif"}}>
+          <strong style={{color:"var(--blush-500)",fontFamily:"'Fraunces Variable',serif"}}>
             ₹{cost.toLocaleString("en-IN")} this month
           </strong>
         </div>
@@ -598,7 +602,7 @@ export default function Milk() {
                         onClick={()=>changePackets(-1)}
                       >−</button>
                       <span style={{
-                        fontSize:"1.4rem", fontFamily:"'Bodoni Moda',serif",
+                        fontSize:"1.4rem", fontFamily:"'Fraunces Variable',serif",
                         minWidth:32, textAlign:"center", fontWeight:600,
                         display:"inline-block",
                         animation: packetAnim ? "packetCountPop 0.35s cubic-bezier(0.34,1.56,0.64,1)" : "none",

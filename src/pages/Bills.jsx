@@ -1,3 +1,5 @@
+import { localISO } from "../lib/date";
+import { confirmDialog } from "../lib/ui";
 import { useState, useEffect, useRef } from "react";
 import { Icon } from "../components/Icons";
 
@@ -10,7 +12,7 @@ const CAT_ICONS  = {
   OTT: Icon.Star, Insurance: Icon.Star, "Loan EMI": Icon.PiggyBank, Other: Icon.Receipt
 };
 
-function today() { return new Date().toISOString().split("T")[0]; }
+function today() { return localISO(); }
 function getDaysLeft(dueDate) {
   try {
     const now = new Date(); now.setHours(0,0,0,0);
@@ -164,6 +166,7 @@ export default function Bills() {
   };
 
   const handleDelete = async (id) => {
+    if (!(await confirmDialog({ title:"Delete this bill?", confirmLabel:"Delete", danger:true }))) return;
     // Shake first, then dissolve
     setDeletingId(id);
     setTimeout(async () => {

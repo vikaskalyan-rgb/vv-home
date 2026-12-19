@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { confirmDialog } from "../lib/ui";
 import { Icon } from "../components/Icons";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
@@ -319,6 +320,7 @@ export default function Savings() {
   };
 
   const handleDelete=async(id)=>{
+    if (!(await confirmDialog({ title:"Delete this savings goal?", message:"Its progress history will be lost.", confirmLabel:"Delete", danger:true }))) return;
     try{ await fetch(`${API_URL}/savings/${id}`,{method:"DELETE",headers:{"Content-Type":"application/json"}}); }catch{}
     setTimeout(()=>setGoals(prev=>prev.filter(g=>g.id!==id)),600);
     setTriggerKey(k=>k+1);

@@ -245,7 +245,7 @@ export default function Maid() {
             onMouseDown={e=>e.currentTarget.style.transform="scale(0.88)"}
             onMouseUp={e=>e.currentTarget.style.transform="scale(1)"}
             style={{transition:"transform 0.15s cubic-bezier(0.34,1.56,0.64,1)"}}>
-            <Icon.ChevronLeft size={16}/> Prev
+            <Icon.ChevronLeft size={16}/><span className="vv-sr-only">Previous month</span>
           </button>
           <h2
             key={`${month}-${year}`}
@@ -261,7 +261,7 @@ export default function Maid() {
             onMouseDown={e=>e.currentTarget.style.transform="scale(0.88)"}
             onMouseUp={e=>e.currentTarget.style.transform="scale(1)"}
             style={{transition:"transform 0.15s cubic-bezier(0.34,1.56,0.64,1)"}}>
-            Next <Icon.ChevronRight size={16}/>
+            <span className="vv-sr-only">Next month</span><Icon.ChevronRight size={16}/>
           </button>
         </div>
 
@@ -365,7 +365,7 @@ export default function Maid() {
         }}>
           <div className="text-sm text-soft">
             ₹{settings.dailyWage}/day · {present} × ₹{settings.dailyWage} ={" "}
-            <strong style={{color:"var(--blush-500)",fontFamily:"'Bodoni Moda',serif",fontSize:"1.05rem"}}>
+            <strong style={{color:"var(--blush-500)",fontFamily:"'Fraunces Variable',serif",fontSize:"1.05rem"}}>
               ₹{salary.toLocaleString("en-IN")}
             </strong>
           </div>

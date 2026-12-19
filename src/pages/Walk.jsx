@@ -299,7 +299,7 @@ export default function Walk() {
                 background:walkedToday?"var(--sage)":"linear-gradient(135deg,var(--sage-light),var(--sage))",
                 border:"none",borderRadius:14,cursor:"pointer",
                 color:walkedToday?"white":"var(--sage-deep)",
-                fontFamily:"'Nunito',sans-serif",fontWeight:700,fontSize:"0.9rem",
+                fontFamily:"'Nunito Variable',sans-serif",fontWeight:700,fontSize:"0.9rem",
                 display:"flex",alignItems:"center",gap:"0.5rem",
                 boxShadow:walkedToday?"0 4px 12px rgba(107,168,131,0.3)":"none",
                 animation:walkedToday
@@ -349,7 +349,7 @@ export default function Walk() {
             onMouseDown={e=>e.currentTarget.style.transform="scale(0.88)"}
             onMouseUp={e=>e.currentTarget.style.transform="scale(1)"}
             style={{transition:"transform 0.15s cubic-bezier(0.34,1.56,0.64,1)"}}>
-            <Icon.ChevronLeft size={16}/> Prev
+            <Icon.ChevronLeft size={16}/><span className="vv-sr-only">Previous month</span>
           </button>
           <h2 key={`${month}-${year}`} className="font-serif"
             style={{fontSize:"1.4rem",fontWeight:600,animation:`${navDir==="left"?"walkMonthIn":"walkMonthInLeft"} 0.35s cubic-bezier(0.34,1.56,0.64,1) both`}}>
@@ -359,7 +359,7 @@ export default function Walk() {
             onMouseDown={e=>e.currentTarget.style.transform="scale(0.88)"}
             onMouseUp={e=>e.currentTarget.style.transform="scale(1)"}
             style={{transition:"transform 0.15s cubic-bezier(0.34,1.56,0.64,1)"}}>
-            Next <Icon.ChevronRight size={16}/>
+            <span className="vv-sr-only">Next month</span><Icon.ChevronRight size={16}/>
           </button>
         </div>
 
@@ -443,7 +443,7 @@ export default function Walk() {
         }}>
           <span className="text-sm text-soft">
             {walkedDays} walk{walkedDays!==1?"s":""} ·{" "}
-            <strong style={{color:"var(--sage-deep)",fontFamily:"'Bodoni Moda',serif"}}>
+            <strong style={{color:"var(--sage-deep)",fontFamily:"'Fraunces Variable',serif"}}>
               {totalHours>0?`${totalHours}h ${remMinutes}m`:`${totalMinutes}m`}
             </strong>
             {" "}this month
@@ -495,7 +495,7 @@ export default function Walk() {
                     <button className="btn btn-ghost btn-sm" style={{fontSize:"1.2rem",padding:"0.3rem 0.8rem"}}
                       onClick={()=>changeDuration(-5)}>−</button>
                     <span style={{
-                      fontSize:"1.6rem",fontFamily:"'Bodoni Moda',serif",
+                      fontSize:"1.6rem",fontFamily:"'Fraunces Variable',serif",
                       minWidth:48,textAlign:"center",fontWeight:600,color:"var(--sage-deep)",
                       display:"inline-block",
                       animation:durationAnim?"durationPop 0.35s cubic-bezier(0.34,1.56,0.64,1)":"none",

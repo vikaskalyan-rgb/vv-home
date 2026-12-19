@@ -1,3 +1,4 @@
+import { localISO } from "../lib/date";
 const DAYS_FULL = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 const CAT_ICONS = {
   Food:"🍜", Grocery:"🛒", Transport:"🚌", Shopping:"🛍️",
@@ -220,7 +221,7 @@ tbody td:nth-child(3),tbody td:last-child{text-align:right;}
   <div class="h-title">Expense Analysis</div>
   <div class="h-sub">${rangeLabel} &nbsp;·&nbsp; Vikas &amp; Varsha</div>
   <div class="h-div"></div>
-  <div style="font-size:0.72rem;color:rgba(255,255,255,0.45);">${filtered.length} transactions &nbsp;·&nbsp; Generated ${fmtDate(new Date().toISOString().split("T")[0])}</div>
+  <div style="font-size:0.72rem;color:rgba(255,255,255,0.45);">${filtered.length} transactions &nbsp;·&nbsp; Generated ${fmtDate(localISO())}</div>
 </div>
 
 <div class="hero">
@@ -349,7 +350,7 @@ tbody td:nth-child(3),tbody td:last-child{text-align:right;}
 </div>
 
 <div class="footer">
-  <div class="ft">Period: ${rangeLabel} &nbsp;·&nbsp; Total: ${fmt(total)} &nbsp;·&nbsp; ${filtered.length} transactions<br/>Generated ${fmtDate(new Date().toISOString().split("T")[0])} &nbsp;·&nbsp; For personal use only</div>
+  <div class="ft">Period: ${rangeLabel} &nbsp;·&nbsp; Total: ${fmt(total)} &nbsp;·&nbsp; ${filtered.length} transactions<br/>Generated ${fmtDate(localISO())} &nbsp;·&nbsp; For personal use only</div>
   <div class="fb">VV HOME — FAMILY DASHBOARD</div>
 </div>
 </div></body></html>`;

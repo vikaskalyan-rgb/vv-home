@@ -51,12 +51,12 @@
   50%      { box-shadow: 0 8px 38px rgba(196,31,96,0.52); }
 }
 .login-logo-text {
-  font-family: 'Italiana', serif;
+  font-family: 'Fraunces Variable', serif;
   font-size: 1.6rem; color: white; letter-spacing: 1px;
 }
 
 .login-heading {
-  font-family: 'Bodoni Moda', serif;
+  font-family: 'Fraunces Variable', serif;
   font-size: 1.85rem; font-weight: 400;
   color: #2d1f28; text-align: center; margin-bottom: 0.3rem;
 }
@@ -84,7 +84,7 @@
   padding: 0.78rem 1rem 0.78rem 2.6rem;
   border: 1.5px solid #e0cdd5;
   border-radius: 12px;
-  font-family: 'Nunito', sans-serif;
+  font-family: 'Nunito Variable', sans-serif;
   font-size: 0.9rem; color: #2d1f28;
   background: rgba(255,255,255,0.8);
   outline: none; transition: all 0.18s;
@@ -115,7 +115,7 @@
   padding: 0.85rem;
   background: linear-gradient(135deg, #ec5994, #c41f60);
   color: white; border: none; border-radius: 14px;
-  font-family: 'Nunito', sans-serif;
+  font-family: 'Nunito Variable', sans-serif;
   font-size: 0.95rem; font-weight: 600;
   cursor: pointer; transition: all 0.2s;
   box-shadow: 0 6px 20px rgba(196,31,96,0.35);

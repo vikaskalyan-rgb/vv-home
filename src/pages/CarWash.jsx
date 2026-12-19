@@ -253,7 +253,7 @@ export default function CarWash() {
             onMouseDown={e => e.currentTarget.style.transform="scale(0.88)"}
             onMouseUp={e => e.currentTarget.style.transform="scale(1)"}
           >
-            <Icon.ChevronLeft size={16} /> Prev
+            <Icon.ChevronLeft size={16} /><span className="vv-sr-only">Previous month</span>
           </button>
 
           <h2
@@ -274,7 +274,7 @@ export default function CarWash() {
             onMouseDown={e => e.currentTarget.style.transform="scale(0.88)"}
             onMouseUp={e => e.currentTarget.style.transform="scale(1)"}
           >
-            Next <Icon.ChevronRight size={16} />
+            <span className="vv-sr-only">Next month</span><Icon.ChevronRight size={16} />
           </button>
         </div>
 
@@ -400,7 +400,7 @@ export default function CarWash() {
         >
           <div className="text-sm text-soft">
             ₹{wage}/wash · {present} wash{present !== 1 ? "es" : ""} ={" "}
-            <strong style={{ color:"var(--blush-500)", fontFamily:"'Bodoni Moda',serif", fontSize:"1.05rem" }}>
+            <strong style={{ color:"var(--blush-500)", fontFamily:"'Fraunces Variable',serif", fontSize:"1.05rem" }}>
               ₹{salary.toLocaleString("en-IN")}
             </strong>
           </div>

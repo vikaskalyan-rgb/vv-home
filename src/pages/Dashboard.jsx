@@ -1,3 +1,4 @@
+import { localISO } from "../lib/date";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Icon } from "../components/Icons";
 
@@ -6,9 +7,9 @@ const fmt = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
 
 function thisMonthStart() {
   const d = new Date(); d.setDate(1);
-  return d.toISOString().split("T")[0];
+  return localISO(d);
 }
-function today() { return new Date().toISOString().split("T")[0]; }
+function today() { return localISO(); }
 
 const PRESETS = [
   { label: "This Month", key: "month" },
@@ -22,16 +23,16 @@ function getPresetDates(key) {
   if (key === "month") {
     const s = new Date(now.getFullYear(), now.getMonth(), 1);
     const e = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-    return [s.toISOString().split("T")[0], e.toISOString().split("T")[0]];
+    return [localISO(s), localISO(e)];
   }
   if (key === "last-month") {
     const s = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     const e = new Date(now.getFullYear(), now.getMonth(), 0);
-    return [s.toISOString().split("T")[0], e.toISOString().split("T")[0]];
+    return [localISO(s), localISO(e)];
   }
   if (key === "last30") {
     const s = new Date(now); s.setDate(now.getDate() - 30);
-    return [s.toISOString().split("T")[0], today()];
+    return [localISO(s), today()];
   }
   if (key === "year") return [`${now.getFullYear()}-01-01`, today()];
   return [thisMonthStart(), today()];
@@ -251,7 +252,7 @@ export default function Dashboard() {
               style={{
                 fontSize:"0.78rem", padding:"0.3rem 0.75rem",
                 borderRadius:8, cursor:"pointer",
-                fontFamily:"'Nunito',sans-serif",
+                fontFamily:"'Nunito Variable',sans-serif",
                 fontWeight: preset===p.key ? 700 : 500,
                 background: preset===p.key ? "var(--blush-500)" : "var(--warm-50)",
                 color:      preset===p.key ? "white" : "var(--text-soft)",
@@ -269,7 +270,7 @@ export default function Dashboard() {
             style={{
               fontSize:"0.78rem", padding:"0.3rem 0.75rem",
               borderRadius:8, cursor:"pointer",
-              fontFamily:"'Nunito',sans-serif",
+              fontFamily:"'Nunito Variable',sans-serif",
               fontWeight: showFilters ? 700 : 500,
               background: showFilters ? "var(--blush-50)"  : "var(--warm-50)",
               color:      showFilters ? "var(--blush-500)" : "var(--text-soft)",
@@ -347,12 +348,12 @@ export default function Dashboard() {
                 width:38, height:38, borderRadius:"50%",
                 background:"var(--blush-500)",
                 display:"flex", alignItems:"center", justifyContent:"center",
-                color:"white", fontFamily:"'Bodoni Moda',serif", fontSize:"1.1rem",
+                color:"white", fontFamily:"'Fraunces Variable',serif", fontSize:"1.1rem",
                 animation: mounted ? "personAvatarIn 0.6s cubic-bezier(0.34,1.56,0.64,1) 0.1s both" : "none",
                 boxShadow:"0 4px 12px rgba(236,89,148,0.3)",
               }}>V</div>
               <div>
-                <div style={{ fontFamily:"'Bodoni Moda',serif", fontSize:"1.1rem", fontWeight:600 }}>Vikas</div>
+                <div style={{ fontFamily:"'Fraunces Variable',serif", fontSize:"1.1rem", fontWeight:600 }}>Vikas</div>
                 <div className="text-sm text-soft">Personal summary</div>
               </div>
             </div>
@@ -370,7 +371,7 @@ export default function Dashboard() {
                   transition:"transform 0.2s cubic-bezier(0.34,1.56,0.64,1)",
                 }}>
                   <div className="text-sm text-soft" style={{ marginBottom:"0.25rem" }}>{label}</div>
-                  <div style={{ fontFamily:"'Bodoni Moda',serif", fontSize:"1rem", color, fontWeight:400 }}>
+                  <div style={{ fontFamily:"'Fraunces Variable',serif", fontSize:"1rem", color, fontWeight:400 }}>
                     <CountUp target={val} prefix="₹" duration={800} triggerKey={triggerKey} />
                   </div>
                 </div>
@@ -393,12 +394,12 @@ export default function Dashboard() {
                 width:38, height:38, borderRadius:"50%",
                 background:"var(--mauve-deep)",
                 display:"flex", alignItems:"center", justifyContent:"center",
-                color:"white", fontFamily:"'Bodoni Moda',serif", fontSize:"1.1rem",
+                color:"white", fontFamily:"'Fraunces Variable',serif", fontSize:"1.1rem",
                 animation: mounted ? "personAvatarIn 0.6s cubic-bezier(0.34,1.56,0.64,1) 0.18s both" : "none",
                 boxShadow:"0 4px 12px rgba(158,107,126,0.3)",
               }}>V</div>
               <div>
-                <div style={{ fontFamily:"'Bodoni Moda',serif", fontSize:"1.1rem", fontWeight:600 }}>Varsha</div>
+                <div style={{ fontFamily:"'Fraunces Variable',serif", fontSize:"1.1rem", fontWeight:600 }}>Varsha</div>
                 <div className="text-sm text-soft">Personal summary</div>
               </div>
             </div>
@@ -415,7 +416,7 @@ export default function Dashboard() {
                   animation: mounted ? `insightPopIn 0.4s cubic-bezier(0.34,1.56,0.64,1) ${0.22 + i*0.07}s both` : "none",
                 }}>
                   <div className="text-sm text-soft" style={{ marginBottom:"0.25rem" }}>{label}</div>
-                  <div style={{ fontFamily:"'Bodoni Moda',serif", fontSize:"1rem", color, fontWeight:400 }}>
+                  <div style={{ fontFamily:"'Fraunces Variable',serif", fontSize:"1rem", color, fontWeight:400 }}>
                     <CountUp target={val} prefix="₹" duration={800} triggerKey={triggerKey} />
                   </div>
                 </div>
@@ -537,7 +538,7 @@ export default function Dashboard() {
                           background: e.person==="Vikas" ? "var(--blush-50)" : "rgba(196,181,212,0.2)",
                           display:"flex", alignItems:"center", justifyContent:"center",
                           color: e.person==="Vikas" ? "var(--blush-500)" : "var(--mauve-deep)",
-                          fontFamily:"'Bodoni Moda',serif", fontSize:"0.9rem", fontWeight:600,
+                          fontFamily:"'Fraunces Variable',serif", fontSize:"0.9rem", fontWeight:600,
                           animation: mounted ? `personAvatarIn 0.4s cubic-bezier(0.34,1.56,0.64,1) ${0.1+i*0.06}s both` : "none",
                         }}>
                           {e.person?.[0]||"?"}
@@ -607,7 +608,7 @@ export default function Dashboard() {
                     background:bg, borderRadius:14,
                     animation: mounted ? `insightPopIn 0.45s cubic-bezier(0.34,1.56,0.64,1) ${0.7+i*0.1}s both` : "none",
                   }}>
-                    <div style={{ fontSize:"2rem", fontFamily:"'Bodoni Moda',serif", color }}>
+                    <div style={{ fontSize:"2rem", fontFamily:"'Fraunces Variable',serif", color }}>
                       <CountUp target={val} prefix="" duration={700} triggerKey={triggerKey} />
                     </div>
                     <div className="text-sm text-soft">{label}</div>

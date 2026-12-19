@@ -1,5 +1,8 @@
+import { localISO } from "../lib/date";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Icon } from "../components/Icons";
+import { openDocument, toast } from "../lib/ui";
+import StatementImport from "../components/StatementImport";
 
 const API_URL    = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
 const fmt        = (n) => `₹${Number(n||0).toLocaleString("en-IN")}`;
@@ -211,7 +214,7 @@ tbody td:nth-child(3),tbody td:last-child{text-align:right;}
   <div class="h-title">Expense Analysis</div>
   <div class="h-sub">${rangeLabel} &nbsp;·&nbsp; Vikas &amp; Varsha</div>
   <div class="h-div"></div>
-  <div style="font-size:0.72rem;color:rgba(255,255,255,0.45);">${filtered.length} transactions &nbsp;·&nbsp; Generated ${fmtDate(new Date().toISOString().split("T")[0])}</div>
+  <div style="font-size:0.72rem;color:rgba(255,255,255,0.45);">${filtered.length} transactions &nbsp;·&nbsp; Generated ${fmtDate(localISO())}</div>
 </div>
 <div class="hero">
   <div class="hero-s"><div class="hero-n pink">${pdfFmt(total)}</div><div class="hero-l">Total Spent</div></div>
@@ -238,7 +241,7 @@ tbody td:nth-child(3),tbody td:last-child{text-align:right;}
 <div class="sec" style="padding-top:0;"><div class="sec-t">⚡ Key Highlights</div><div class="hi-g">${[["📈 Highest Day",highestDay?`${fmtDate(highestDay.date)} — ${pdfFmt(highestDay.total)}`:"—","#fdf0f7","#c44d8a"],["📉 Lowest Day",lowestDay?`${fmtDate(lowestDay.date)} — ${pdfFmt(lowestDay.total)}`:"—","#f0fdf4","#2d7a4f"],["🥇 Top Category",catList[0]?`${catList[0].name} — ${pdfFmt(catList[0].total)}`:"—","#fdf8f0","#d97706"],["💡 Avg per Txn",fmt(Math.round(total/Math.max(filtered.length,1))),"#f8f0fd","#7c3aed"]].map(([l,v,bg,c])=>`<div class="hi-c" style="background:${bg};"><div style="font-size:0.62rem;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;color:#ccc;margin-bottom:3px;">${l.split(" ").slice(1).join(" ")}</div><div style="font-size:0.75rem;">${l.split(" ")[0]}</div><div style="font-weight:800;font-size:0.88rem;color:${c};margin-top:3px;">${v}</div></div>`).join("")}</div></div>
 <div class="sec" style="padding-top:0;"><div class="sec-t">💰 Smart Saving Tips — Based on Your Data</div>${tips.map((t,i)=>`<div class="tip-c"><strong>${i+1}.</strong> ${t}</div>`).join("")}</div>
 <div class="sec" style="padding-top:0;"><div class="sec-t">📋 Complete Transaction Log</div>${dateList.map(d=>`<div class="dg"><div class="dh"><span class="dh-l">${fmtDate(d.date)} &nbsp;<span style="color:#ccc;font-weight:600;">${fmtDay(d.date)}</span></span><span class="dh-t">${pdfFmt(d.total)}</span></div>${d.expenses.map(e=>`<div class="er"><div class="eav" style="background:${e.person==="Vikas"?"#c44d8a":"#7c3aed"};">${e.person?.[0]||"?"}</div><div style="flex:1"><div class="ed">${e.description}</div><div class="em"><span class="ppill ${e.person==="Vikas"?"pv":"pva"}">${e.person}</span><span class="cpill" style="background:${CAT_COLORS[e.category]||"#888"}18;color:${CAT_COLORS[e.category]||"#888"};">${CAT_ICONS[e.category]||"💳"} ${e.category}</span></div></div><div class="ea">${pdfFmt(e.amount)}</div></div>`).join("")}</div>`).join("")}</div>
-<div class="footer"><div class="ft">Period: ${rangeLabel} &nbsp;·&nbsp; Total: ${pdfFmt(total)} &nbsp;·&nbsp; ${filtered.length} transactions<br/>Generated ${fmtDate(new Date().toISOString().split("T")[0])} &nbsp;·&nbsp; For personal use only</div><div class="fb">VV HOME — FAMILY DASHBOARD</div></div>
+<div class="footer"><div class="ft">Period: ${rangeLabel} &nbsp;·&nbsp; Total: ${pdfFmt(total)} &nbsp;·&nbsp; ${filtered.length} transactions<br/>Generated ${fmtDate(localISO())} &nbsp;·&nbsp; For personal use only</div><div class="fb">VV HOME — FAMILY DASHBOARD</div></div>
 </div></body></html>`;
 }
 /* ══ END PDF GENERATOR ══ */
@@ -318,8 +321,8 @@ function CountUp({ target, prefix = "₹", duration = 800, triggerKey = 0 }) {
   return <span>{prefix}{display.toLocaleString("en-IN")}</span>;
 }
 
-function today()          { return new Date().toISOString().split("T")[0]; }
-function thisMonthStart() { const d=new Date(); d.setDate(1); return d.toISOString().split("T")[0]; }
+function today()          { return localISO(); }
+function thisMonthStart() { const d=new Date(); d.setDate(1); return localISO(d); }
 function fmtFull(d) {
   if (!d) return "";
   try { const dt=new Date(d); return `${DAYS[dt.getDay()]}, ${dt.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}`; }
@@ -392,61 +395,92 @@ export default function Expenses() {
   const varshaAmt = filtered.filter(e=>e.person==="Varsha").reduce((s,e)=>s+Number(e.amount),0);
 
   const setPreset = (p) => {
+    setPresetKey(p);
     const d=new Date();
     if (p==="today")  { setDateFrom(today()); setDateTo(today()); }
-    else if (p==="week")  { const s=new Date(d); s.setDate(d.getDate()-d.getDay()); setDateFrom(s.toISOString().split("T")[0]); setDateTo(today()); }
+    else if (p==="week")  { const s=new Date(d); s.setDate(d.getDate()-d.getDay()); setDateFrom(localISO(s)); setDateTo(today()); }
     else if (p==="month") { setDateFrom(thisMonthStart()); setDateTo(today()); }
-    else if (p==="last30"){ const s=new Date(d); s.setDate(d.getDate()-30); setDateFrom(s.toISOString().split("T")[0]); setDateTo(today()); }
+    else if (p==="last30"){ const s=new Date(d); s.setDate(d.getDate()-30); setDateFrom(localISO(s)); setDateTo(today()); }
     else { setDateFrom(""); setDateTo(""); }
     setTriggerKey(k=>k+1);
   };
 
-  const handleAdd = async () => {
-    if (!form.description||!form.amount) return;
-    const payload={...form,amount:parseFloat(form.amount)};
+  const [saving, setSaving] = useState(false);
+  const [preset, setPresetKey] = useState("month");
+  const [importOpen, setImportOpen] = useState(false);
+
+  const refresh = async () => {
     try {
-      const res=await fetch(`${API_URL}/expenses`,{method:"POST",headers:HDR,body:JSON.stringify(payload)});
-      const saved=res.ok?await res.json():null;
-      setExpenses(prev=>[saved||{...payload,id:Date.now()},...prev]);
-      setSummary(prev=>({...prev,today:Number(prev.today)+payload.amount,thisWeek:Number(prev.thisWeek)+payload.amount,thisMonth:Number(prev.thisMonth)+payload.amount,thisYear:Number(prev.thisYear)+payload.amount}));
-    } catch { setExpenses(prev=>[{...payload,id:Date.now()},...prev]); }
-    setModal(false);
-    setForm({person:"Vikas",category:"Food",description:"",amount:"",date:today()});
-    showToast("Expense added! 💸");
-    setTriggerKey(k=>k+1);
+      const [eR, sR] = await Promise.all([
+        fetch(`${API_URL}/expenses`, { headers: HDR }),
+        fetch(`${API_URL}/expenses/summary`, { headers: HDR }),
+      ]);
+      if (eR.ok) { const d = await eR.json(); if (Array.isArray(d)) setExpenses(d); }
+      if (sR.ok) { const d = await sR.json(); if (d) setSummary(d); }
+      setTriggerKey(k => k + 1);
+    } catch {}
   };
 
-  const handleDelete = async (id) => {
-    setDeletingId(id);
-    setTimeout(async () => {
-      try { await fetch(`${API_URL}/expenses/${id}`,{method:"DELETE",headers:HDR}); } catch {}
-      setExpenses(prev=>prev.filter(e=>e.id!==id));
+  const handleAdd = async () => {
+    const amount = parseFloat(form.amount);
+    if (!form.description.trim() || !(amount > 0)) { toast.error("Add a description and an amount above ₹0"); return; }
+    setSaving(true);
+    try {
+      const res = await fetch(`${API_URL}/expenses`, { method: "POST", headers: HDR, body: JSON.stringify({ ...form, description: form.description.trim(), amount }) });
+      if (!res.ok) return; // global monitor already showed the error; keep the form so nothing is lost
+      const saved = await res.json();
+      setExpenses(prev => [saved, ...prev]);
+      refresh();
+      setModal(false);
+      setForm(f => ({ person: f.person, category: "Food", description: "", amount: "", date: today() }));
+      toast(`Added ${fmt(amount)} · ${saved.category}`);
+    } catch {} finally { setSaving(false); }
+  };
+
+  // Delete with Undo: hide immediately, only call the API once the undo window closes.
+  const pendingDeletes = useRef({});
+  const handleDelete = (exp) => {
+    setDeletingId(exp.id);
+    setTimeout(() => {
+      setExpenses(prev => prev.filter(e => e.id !== exp.id));
       setDeletingId(null);
-      showToast("Removed");
-      setTriggerKey(k=>k+1);
-    }, 580);
+      const timer = setTimeout(async () => {
+        delete pendingDeletes.current[exp.id];
+        try {
+          const r = await fetch(`${API_URL}/expenses/${exp.id}`, { method: "DELETE", headers: HDR });
+          if (!r.ok) setExpenses(prev => [exp, ...prev]);
+          else refresh();
+        } catch { setExpenses(prev => [exp, ...prev]); }
+      }, 5000);
+      pendingDeletes.current[exp.id] = timer;
+      toast(`Deleted “${exp.description}”`, {
+        action: { label: "Undo", onClick: () => {
+          clearTimeout(pendingDeletes.current[exp.id]);
+          delete pendingDeletes.current[exp.id];
+          setExpenses(prev => [exp, ...prev].sort((x, y) => (y.date || "").localeCompare(x.date || "")));
+        } },
+      });
+    }, 280);
   };
 
   const handleAddIncome = async () => {
-    if (!incomeForm.source||!incomeForm.amount) return;
-    try { await fetch(`${API_URL}/income`,{method:"POST",headers:HDR,body:JSON.stringify({...incomeForm,amount:parseFloat(incomeForm.amount)})}); } catch {}
-    setIncomeModal(false);
-    setIncomeForm({person:"Vikas",source:"",amount:"",date:today()});
-    showToast("Income logged! 💰");
+    const amount = parseFloat(incomeForm.amount);
+    if (!incomeForm.source.trim() || !(amount > 0)) { toast.error("Add a source and an amount above ₹0"); return; }
+    setSaving(true);
+    try {
+      const r = await fetch(`${API_URL}/income`, { method: "POST", headers: HDR, body: JSON.stringify({ ...incomeForm, amount }) });
+      if (!r.ok) return;
+      setIncomeModal(false);
+      setIncomeForm(f => ({ person: f.person, source: "", amount: "", date: today() }));
+      toast(`Income of ${fmt(amount)} logged`);
+    } catch {} finally { setSaving(false); }
   };
 
   const downloadPDF = () => {
-    setGenerating(true);
-    try {
-      const html = generateExpensePDF({ expenses: filtered, dateFrom, dateTo });
-      if (!html) { showToast("No expenses to export","error"); setGenerating(false); return; }
-      const blob = new Blob([html], { type: "text/html" });
-      const url  = URL.createObjectURL(blob);
-      const win  = window.open(url, "_blank");
-      if (win) win.onload = () => URL.revokeObjectURL(url);
-      showToast("Report opened! Use Print → Save as PDF 🖨️");
-    } catch { showToast("Error generating report","error"); }
-    setGenerating(false);
+    const html = generateExpensePDF({ expenses: filtered, dateFrom, dateTo });
+    if (!html) { toast.error("No expenses in this range to export"); return; }
+    const label = dateFrom && dateTo ? `${dateFrom}_to_${dateTo}` : "all-time";
+    openDocument({ html, title: "Expense report", filename: `Expense-Report-${label}.pdf` });
   };
 
   /* Track row-level animation index across groups */
@@ -455,192 +489,111 @@ export default function Expenses() {
   return (
     <div>
       {/* ── Header ── */}
-      <div className="page-header flex justify-between items-center" style={{flexWrap:"wrap",gap:"0.75rem"}}>
-        <div style={{animation:"headerReveal 0.5s cubic-bezier(0.0,0.0,0.2,1) both"}}>
-          <h1 className="page-title">💸 <span style={{fontStyle:"italic",color:"var(--blush-500)"}}>Expenses</span></h1>
+      <div className="page-header vv-page-head">
+        <div>
+          <h1 className="page-title">Expenses</h1>
           <p className="page-subtitle">Track every rupee, together.</p>
         </div>
-        <div className="flex gap-sm" style={{animation:mounted?"dropIn 0.5s cubic-bezier(0.34,1.56,0.64,1) 0.2s both":"none"}}>
-          <button className="btn btn-secondary btn-sm" onClick={()=>setIncomeModal(true)}>
-            <Icon.IndianRupee size={14}/> Income
+        <div className="vv-head-actions">
+          <button className="vv-icon-btn" onClick={()=>setIncomeModal(true)} aria-label="Log income" title="Log income">
+            <Icon.IndianRupee size={17}/>
           </button>
-          <button
-            className="btn btn-ghost btn-sm"
-            onClick={downloadPDF}
-            disabled={generating}
-            style={{
-              background:"#1a0a2e", color:"white", border:"none",
-              animation: generating ? "reportPulse 0.8s ease-in-out infinite" : "none",
-              transition:"all 0.2s cubic-bezier(0.34,1.56,0.64,1)",
-            }}
-          >
-            📄 {generating ? "..." : "Report"}
-          </button>
-          <button className="btn btn-primary btn-sm" onClick={()=>setModal(true)}>
-            <Icon.Plus size={14}/> Add
+          <button className="vv-icon-btn" onClick={downloadPDF} aria-label="Download report" title="PDF report">
+            <Icon.FileText size={17}/>
           </button>
         </div>
       </div>
 
-      {/* ── Stat Cards — stagger + count-up ── */}
-      <div className="stats-grid">
+      <div className="vv-action-row">
+        <button className="btn btn-primary" onClick={()=>setModal(true)}>
+          <Icon.Plus size={16}/> Add expense
+        </button>
+        <button className="btn btn-secondary" onClick={()=>setImportOpen(true)}>
+          <Icon.Upload size={16}/> Import statement
+        </button>
+      </div>
+
+      {/* ── Summary strip ── */}
+      <div className="vv-summary">
         {[
-          ["Today",      summary.today,      Icon.Clock,      "0.05s"],
-          ["This Week",  summary.thisWeek,   Icon.Calendar,   "0.12s"],
-          ["This Month", summary.thisMonth,  Icon.Receipt,    "0.19s"],
-          ["This Year",  summary.thisYear,   Icon.TrendingUp, "0.26s"],
-        ].map(([l, v, Ic, delay]) => (
-          <div
-            className="stat-card pink"
-            key={l}
-            style={{ animation: mounted ? `expStatIn 0.55s cubic-bezier(0.34,1.56,0.64,1) ${delay} both` : "none" }}
-          >
-            <div className="stat-card-icon"><Ic /></div>
-            <div className="stat-label">{l}</div>
-            <div className="stat-value" style={{fontSize:"1.3rem"}}>
-              <CountUp target={v} prefix="₹" duration={800} triggerKey={triggerKey} />
-            </div>
+          ["Today",      summary.today],
+          ["This week",  summary.thisWeek],
+          ["This month", summary.thisMonth],
+          ["This year",  summary.thisYear],
+        ].map(([l, v], i) => (
+          <div key={l} className={`vv-summary-cell ${i===2?"hero":""}`}>
+            <div className="vv-summary-label">{l}</div>
+            <div className="vv-summary-value vv-num"><CountUp target={v} prefix="₹" duration={700} triggerKey={triggerKey} /></div>
           </div>
         ))}
       </div>
 
-      {/* ── Filter Bar ── */}
-      <div
-        className="card"
-        style={{
-          marginBottom:"1.25rem", padding:"1rem 1.25rem",
-          animation: mounted ? "expStatIn 0.45s ease 0.3s both" : "none",
-        }}
-      >
-        <div className="flex justify-between items-center" style={{flexWrap:"wrap",gap:"0.75rem",marginBottom:"0.75rem"}}>
-          <div className="flex gap-sm">
-            {["all","Vikas","Varsha"].map(p=>(
-              <button key={p} className={`chip ${person===p?"selected":""}`} onClick={()=>setPerson(p)}>
-                {p==="all"?"All":p}
-              </button>
-            ))}
-          </div>
-          <button className="btn btn-ghost btn-sm" onClick={()=>setShowFilters(f=>!f)}>
-            <Icon.Settings size={14}/> Filters
+      {/* ── Filters ── */}
+      <div className="vv-filter-card">
+        <div className="vv-search">
+          <Icon.Search size={16}/>
+          <input
+            placeholder="Search expenses"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            aria-label="Search expenses"
+            type="search"
+          />
+          {search && <button className="vv-search-clear" onClick={() => setSearch("")} aria-label="Clear search">✕</button>}
+        </div>
+
+        <div className="vv-chip-scroll" role="group" aria-label="Person">
+          {["all","Vikas","Varsha"].map(p=>(
+            <button key={p} className={`chip ${person===p?"selected":""}`} aria-pressed={person===p} onClick={()=>setPerson(p)}>
+              {p==="all"?"Both":p}
+            </button>
+          ))}
+          <span className="vv-chip-sep" aria-hidden="true"/>
+          {[["today","Today"],["week","This week"],["month","This month"],["last30","Last 30 days"],["all","All time"]].map(([k,l])=>(
+            <button key={k} className={`chip ${preset===k?"selected":""}`} aria-pressed={preset===k} onClick={()=>setPreset(k)}>{l}</button>
+          ))}
+          <button className={`chip ${preset==="custom"?"selected":""}`} aria-pressed={preset==="custom"} onClick={()=>{ setPresetKey("custom"); setShowFilters(true); }}>
+            Custom…
           </button>
         </div>
 
-        <div className="flex gap-sm" style={{flexWrap:"wrap"}}>
-          {[["today","Today"],["week","This Week"],["month","This Month"],["last30","Last 30d"],["all","All"]].map(([k,l])=>(
-            <button key={k} onClick={()=>setPreset(k)}
-              style={{
-                fontSize:"0.75rem", padding:"0.3rem 0.7rem",
-                background:"var(--warm-50)", border:"1px solid var(--warm-200)",
-                borderRadius:8, cursor:"pointer",
-                fontFamily:"'Nunito',sans-serif", fontWeight:500, color:"var(--text-soft)",
-                transition:"all 0.18s cubic-bezier(0.34,1.56,0.64,1)",
-              }}
-              onMouseEnter={e=>{e.currentTarget.style.background="var(--blush-50)";e.currentTarget.style.color="var(--blush-500)";}}
-              onMouseLeave={e=>{e.currentTarget.style.background="var(--warm-50)";e.currentTarget.style.color="var(--text-soft)";}}
-            >{l}</button>
+        {(showFilters || preset==="custom") && (
+          <div className="form-row vv-date-range">
+            <div className="form-group" style={{margin:0}}>
+              <label className="form-label" htmlFor="exp-from">From</label>
+              <input id="exp-from" type="date" className="form-input" value={dateFrom} max={dateTo||undefined} onChange={e=>{setDateFrom(e.target.value);setPresetKey("custom");}}/>
+            </div>
+            <div className="form-group" style={{margin:0}}>
+              <label className="form-label" htmlFor="exp-to">To</label>
+              <input id="exp-to" type="date" className="form-input" value={dateTo} min={dateFrom||undefined} onChange={e=>{setDateTo(e.target.value);setPresetKey("custom");}}/>
+            </div>
+          </div>
+        )}
+
+        <div className="vv-chip-scroll" role="group" aria-label="Category">
+          {["all", ...CATEGORIES].map((c) => (
+            <button key={c} className={`chip ${category===c ? "selected" : ""}`} aria-pressed={category===c} onClick={() => setCategory(c)}>
+              {c === "all" ? "All categories" : `${CAT_ICONS[c]||""} ${c}`}
+            </button>
           ))}
         </div>
+      </div>
 
-        {showFilters && (
-          <div style={{
-            borderTop:"1px solid var(--warm-100)",paddingTop:"0.75rem",marginTop:"0.75rem",
-            display:"flex",flexDirection:"column",gap:"0.75rem",
-            animation:"filterSlideDown 0.35s cubic-bezier(0.34,1.56,0.64,1) both",
-          }}>
-            <div className="form-row" style={{margin:0}}>
-              <div className="form-group" style={{margin:0}}>
-                <label className="form-label">From</label>
-                <input type="date" className="form-input" value={dateFrom} onChange={e=>setDateFrom(e.target.value)}/>
-              </div>
-              <div className="form-group" style={{margin:0}}>
-                <label className="form-label">To</label>
-                <input type="date" className="form-input" value={dateTo} onChange={e=>setDateTo(e.target.value)}/>
-              </div>
-            </div>
+      {/* ── Totals for current filter ── */}
+      <div className="vv-totals">
+        <div>
+          <div className="vv-totals-label">{filtered.length} expense{filtered.length!==1?"s":""}{dateFrom?` · ${fmtShort(dateFrom)}`:""}{dateFrom&&dateTo&&dateTo!==dateFrom?` – ${fmtShort(dateTo)}`:""}</div>
+          <div className="vv-totals-value vv-num">{fmt(totalAmt)}</div>
+        </div>
+        <div className="vv-split" aria-label="Split by person">
+          <div className="vv-split-bar">
+            <span style={{width:`${totalAmt?Math.round(vikasAmt/totalAmt*100):50}%`}}/>
           </div>
-        )}
-      </div>
-
-      {/* ── Search Bar ── */}
-      <div
-        className="card"
-        style={{
-          padding:"0.75rem 1rem", marginBottom:"0.75rem",
-          display:"flex", alignItems:"center", gap:"0.75rem",
-          animation: mounted ? "expStatIn 0.45s ease 0.33s both" : "none",
-          transition:"box-shadow 0.25s ease",
-        }}
-      >
-        <Icon.Search size={16} style={{ color:"var(--text-muted)", flexShrink:0 }}/>
-        <input
-          className="form-input"
-          style={{ border:"none", padding:0, background:"transparent", fontSize:"16px", flex:1, outline:"none" }}
-          placeholder="Search expenses..."
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-        />
-        {search && (
-          <button
-            onClick={() => setSearch("")}
-            style={{ background:"var(--warm-100)", border:"none", cursor:"pointer",
-              color:"var(--text-muted)", borderRadius:"50%",
-              width:20, height:20, display:"flex", alignItems:"center", justifyContent:"center",
-              fontSize:"0.7rem", transition:"all 0.15s cubic-bezier(0.34,1.56,0.64,1)" }}
-            onMouseEnter={e=>e.currentTarget.style.transform="scale(1.1) rotate(90deg)"}
-            onMouseLeave={e=>e.currentTarget.style.transform="scale(1) rotate(0deg)"}
-          >✕</button>
-        )}
-      </div>
-
-      {/* ── Category Chips ── */}
-      <div
-        style={{
-          display:"flex", gap:"0.4rem", flexWrap:"wrap",
-          marginBottom:"1rem", paddingLeft:"0.1rem",
-          animation: mounted ? "expStatIn 0.45s ease 0.36s both" : "none",
-        }}
-      >
-        {["all", ...CATEGORIES].map((c, i) => (
-          <button
-            key={c}
-            className={`chip ${category===c ? "selected" : ""}`}
-            onClick={() => setCategory(c)}
-            style={{
-              fontSize:"0.78rem", padding:"0.3rem 0.75rem",
-              animation: mounted ? `chipStaggerIn 0.35s cubic-bezier(0.34,1.56,0.64,1) ${i*0.03}s both` : "none",
-            }}
-          >
-            {c === "all" ? "All" : c}
-          </button>
-        ))}
-      </div>
-
-      {/* ── Summary Totals ── */}
-      <div
-        style={{
-          display:"grid", gridTemplateColumns:"1fr 1fr 1fr",
-          gap:"0.75rem", marginBottom:"1rem",
-          animation: mounted ? "expStatIn 0.45s ease 0.35s both" : "none",
-        }}
-      >
-        {[
-          ["Total",  totalAmt,  "var(--blush-500)"],
-          ["Vikas",  vikasAmt,  "var(--blush-400)"],
-          ["Varsha", varshaAmt, "var(--mauve-deep)"],
-        ].map(([l,v,c]) => (
-          <div key={l} style={{background:"var(--warm-50)",borderRadius:14,padding:"0.9rem",textAlign:"center"}}>
-            <div className="text-sm text-soft" style={{marginBottom:"0.25rem"}}>{l}</div>
-            <div style={{fontFamily:"'Bodoni Moda',serif",fontSize:"1.1rem",color:c}}>
-              <CountUp target={v} prefix="₹" duration={700} triggerKey={triggerKey} />
-            </div>
+          <div className="vv-split-legend">
+            <span><i className="v"/>Vikas {fmt(vikasAmt)}</span>
+            <span><i className="w"/>Varsha {fmt(varshaAmt)}</span>
           </div>
-        ))}
-      </div>
-
-      <div className="text-sm text-soft mb-sm" style={{marginBottom:"0.75rem"}}>
-        {filtered.length} expense{filtered.length!==1?"s":""}
-        {dateFrom&&` · ${fmtShort(dateFrom)}`}
-        {dateFrom&&dateTo&&dateTo!==dateFrom&&` – ${fmtShort(dateTo)}`}
+        </div>
       </div>
 
       {/* ── Expense Groups ── */}
@@ -682,10 +635,10 @@ export default function Expenses() {
                 animation: mounted ? `expGroupHeaderIn 0.4s cubic-bezier(0.0,0.0,0.2,1) ${groupDelay}s both` : "none",
               }}
             >
-              <span style={{fontFamily:"'Nunito',sans-serif",fontWeight:700,fontSize:"0.85rem",color:"var(--text-soft)"}}>
+              <span style={{fontFamily:"'Nunito Variable',sans-serif",fontWeight:700,fontSize:"0.85rem",color:"var(--text-soft)"}}>
                 {fmtFull(dateKey)}
               </span>
-              <span style={{fontFamily:"'Bodoni Moda',serif",fontSize:"0.95rem",color:"var(--blush-500)"}}>
+              <span style={{fontFamily:"'Fraunces Variable',serif",fontSize:"0.95rem",color:"var(--blush-500)"}}>
                 {fmt(dayTotal)}
               </span>
             </div>
@@ -717,7 +670,7 @@ export default function Expenses() {
                       width:36,height:36,borderRadius:"50%",flexShrink:0,
                       background:e.person==="Vikas"?"var(--blush-50)":"rgba(196,181,212,0.2)",
                       display:"flex",alignItems:"center",justifyContent:"center",
-                      fontFamily:"'Bodoni Moda',serif",fontSize:"0.9rem",fontWeight:600,
+                      fontFamily:"'Fraunces Variable',serif",fontSize:"0.9rem",fontWeight:600,
                       color:e.person==="Vikas"?"var(--blush-500)":"var(--mauve-deep)",
                       transition:"transform 0.18s cubic-bezier(0.34,1.56,0.64,1)",
                     }}>
@@ -734,14 +687,14 @@ export default function Expenses() {
                     </div>
 
                     {/* Amount */}
-                    <div className="fw-600" style={{color:"var(--blush-500)",fontFamily:"'Bodoni Moda',serif",fontSize:"1rem",marginRight:"0.5rem",flexShrink:0}}>
+                    <div className="fw-600" style={{color:"var(--blush-500)",fontFamily:"'Fraunces Variable',serif",fontSize:"1rem",marginRight:"0.5rem",flexShrink:0}}>
                       {fmt(e.amount)}
                     </div>
 
                     {/* Delete */}
                     <button
                       className="btn btn-icon btn-danger btn-sm"
-                      onClick={()=>handleDelete(e.id)}
+                      onClick={()=>handleDelete(e)}
                       disabled={isDeleting}
                       style={{flexShrink:0}}
                     >
@@ -754,6 +707,16 @@ export default function Expenses() {
           </div>
         );
       })}
+
+      <StatementImport
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        mode="expenses"
+        categories={CATEGORIES}
+        existing={expenses}
+        defaultPerson={person === "Varsha" ? "Varsha" : "Vikas"}
+        onImported={() => refresh()}
+      />
 
       {/* ── Add Expense Modal ── */}
       {modal && (
@@ -795,7 +758,7 @@ export default function Expenses() {
                 </div>,
                 <div className="flex gap-sm" key="btns" style={{justifyContent:"flex-end",marginTop:"0.5rem"}}>
                   <button className="btn btn-ghost" onClick={()=>setModal(false)}>Cancel</button>
-                  <button className="btn btn-primary" onClick={handleAdd}>Add Expense</button>
+                  <button className="btn btn-primary" onClick={handleAdd} disabled={saving}>{saving?"Saving…":"Add expense"}</button>
                 </div>,
               ].map((field,i)=>(
                 <div key={i} style={{animation:`formFieldIn 0.35s ease ${0.07+i*0.07}s both`}}>{field}</div>
@@ -839,7 +802,7 @@ export default function Expenses() {
                 </div>,
                 <div className="flex gap-sm" key="btns" style={{justifyContent:"flex-end",marginTop:"0.5rem"}}>
                   <button className="btn btn-ghost" onClick={()=>setIncomeModal(false)}>Cancel</button>
-                  <button className="btn btn-primary" onClick={handleAddIncome}>Log Income</button>
+                  <button className="btn btn-primary" onClick={handleAddIncome} disabled={saving}>{saving?"Saving…":"Log income"}</button>
                 </div>,
               ].map((field,i)=>(
                 <div key={i} style={{animation:`formFieldIn 0.35s ease ${0.07+i*0.07}s both`}}>{field}</div>

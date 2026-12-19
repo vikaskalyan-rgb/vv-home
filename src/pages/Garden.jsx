@@ -301,10 +301,10 @@ export default function Garden() {
               <div style={{ animation: todayTap==="morning" ? "sunTapPop 0.45s cubic-bezier(0.34,1.56,0.64,1)" : "none" }}>
                 <SunIcon size={30} style={{ color: todayLog.morning ? "white" : "var(--sage-deep)" }} />
               </div>
-              <span style={{ fontSize:"0.9rem", fontWeight:600, color:todayLog.morning?"white":"var(--text-soft)", fontFamily:"'Nunito',sans-serif" }}>
+              <span style={{ fontSize:"0.9rem", fontWeight:600, color:todayLog.morning?"white":"var(--text-soft)", fontFamily:"'Nunito Variable',sans-serif" }}>
                 Morning
               </span>
-              <span style={{ fontSize:"0.75rem", color:todayLog.morning?"rgba(255,255,255,0.85)":"var(--text-muted)", fontFamily:"'Nunito',sans-serif" }}>
+              <span style={{ fontSize:"0.75rem", color:todayLog.morning?"rgba(255,255,255,0.85)":"var(--text-muted)", fontFamily:"'Nunito Variable',sans-serif" }}>
                 {todayLog.morning ? "✓ Done" : "Tap to mark"}
               </span>
             </button>
@@ -327,10 +327,10 @@ export default function Garden() {
               <div style={{ animation: todayTap==="evening" ? "moonTapPop 0.45s cubic-bezier(0.34,1.56,0.64,1)" : "none" }}>
                 <MoonIcon size={30} style={{ color:todayLog.evening?"white":"var(--mauve-deep)" }} />
               </div>
-              <span style={{ fontSize:"0.9rem", fontWeight:600, color:todayLog.evening?"white":"var(--text-soft)", fontFamily:"'Nunito',sans-serif" }}>
+              <span style={{ fontSize:"0.9rem", fontWeight:600, color:todayLog.evening?"white":"var(--text-soft)", fontFamily:"'Nunito Variable',sans-serif" }}>
                 Evening
               </span>
-              <span style={{ fontSize:"0.75rem", color:todayLog.evening?"rgba(255,255,255,0.85)":"var(--text-muted)", fontFamily:"'Nunito',sans-serif" }}>
+              <span style={{ fontSize:"0.75rem", color:todayLog.evening?"rgba(255,255,255,0.85)":"var(--text-muted)", fontFamily:"'Nunito Variable',sans-serif" }}>
                 {todayLog.evening ? "✓ Done" : "Tap to mark"}
               </span>
             </button>
@@ -375,7 +375,7 @@ export default function Garden() {
             onMouseDown={e=>e.currentTarget.style.transform="scale(0.88)"}
             onMouseUp={e=>e.currentTarget.style.transform="scale(1)"}
             style={{ transition:"transform 0.15s cubic-bezier(0.34,1.56,0.64,1)" }}>
-            <Icon.ChevronLeft size={16}/> Prev
+            <Icon.ChevronLeft size={16}/><span className="vv-sr-only">Previous month</span>
           </button>
           <h2
             key={`${month}-${year}`}
@@ -391,7 +391,7 @@ export default function Garden() {
             onMouseDown={e=>e.currentTarget.style.transform="scale(0.88)"}
             onMouseUp={e=>e.currentTarget.style.transform="scale(1)"}
             style={{ transition:"transform 0.15s cubic-bezier(0.34,1.56,0.64,1)" }}>
-            Next <Icon.ChevronRight size={16}/>
+            <span className="vv-sr-only">Next month</span><Icon.ChevronRight size={16}/>
           </button>
         </div>
 

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { confirmDialog } from "../lib/ui";
 import { Icon } from "../components/Icons";
 
 const API_URL    = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
@@ -157,7 +158,7 @@ function PwdRow({ item, idx, onEdit, onDelete, isNew }) {
               padding:"0.2rem 0.55rem",fontSize:"0.7rem",borderRadius:7,
               border:`1px solid ${copiedU?"var(--sage)":"var(--warm-200)"}`,
               cursor:"pointer",
-              fontFamily:"'Nunito',sans-serif",fontWeight:600,
+              fontFamily:"'Nunito Variable',sans-serif",fontWeight:600,
               animation:copiedU?"copyFlash 0.6s ease":"none",
               background:copiedU?"var(--sage-light)":"white",
               color:copiedU?"var(--sage-deep)":"var(--text-soft)",
@@ -198,7 +199,7 @@ function PwdRow({ item, idx, onEdit, onDelete, isNew }) {
             padding:"0.2rem 0.55rem",fontSize:"0.7rem",borderRadius:7,
             border:`1px solid ${copiedP?"var(--sage)":"var(--warm-200)"}`,
             cursor:"pointer",
-            fontFamily:"'Nunito',sans-serif",fontWeight:600,
+            fontFamily:"'Nunito Variable',sans-serif",fontWeight:600,
             animation:copiedP?"copyFlash 0.6s ease":"none",
             background:copiedP?"var(--sage-light)":"white",
             color:copiedP?"var(--sage-deep)":"var(--text-soft)",
@@ -273,6 +274,7 @@ export default function Passwords() {
   };
 
   const handleDelete=async(id)=>{
+    if (!(await confirmDialog({ title:"Delete this saved password?", message:"It will be gone for good — make sure you have it somewhere else.", confirmLabel:"Delete", danger:true }))) return;
     try{ await fetch(`${API_URL}/passwords/${id}`,{method:"DELETE",headers:HDR}); }catch{}
     setTimeout(()=>setItems(prev=>prev.filter(i=>i.id!==id)),600);
     showToast("Deleted");

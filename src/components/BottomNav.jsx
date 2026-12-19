@@ -74,7 +74,7 @@ export default function BottomNav({ activePage, setActivePage }) {
                   padding:"0.65rem 0.75rem", borderRadius:12,
                   background: activePage === item.id ? "var(--blush-50)" : "var(--warm-50)",
                   border:`1.5px solid ${activePage === item.id ? "var(--blush-200)" : "transparent"}`,
-                  cursor:"pointer", fontFamily:"'Nunito',sans-serif",
+                  cursor:"pointer", fontFamily:"'Nunito Variable',sans-serif",
                   fontSize:"0.82rem",
                   fontWeight: activePage === item.id ? 600 : 500,
                   color: activePage === item.id ? "var(--blush-500)" : "var(--text-soft)",
@@ -128,7 +128,7 @@ export default function BottomNav({ activePage, setActivePage }) {
                 <item.IconComp size={21} />
               </span>
               <span style={{
-                fontSize:"0.65rem", fontFamily:"'Nunito',sans-serif",
+                fontSize:"0.65rem", fontFamily:"'Nunito Variable',sans-serif",
                 fontWeight: isActive ? 700 : 500,
                 color: isActive ? "var(--blush-500)" : "var(--text-muted)",
                 letterSpacing:"0.02em"

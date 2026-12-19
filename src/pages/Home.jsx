@@ -188,7 +188,7 @@ function HomeButton({ item, onClick, animDelay }) {
 
       {/* Label */}
       <span style={{
-        fontFamily:"'Nunito',sans-serif",
+        fontFamily:"'Nunito Variable',sans-serif",
         fontWeight:600,
         fontSize:"0.88rem",
         color: hovered ? "var(--text-dark)" : "var(--text-dark)",
@@ -251,13 +251,13 @@ export default function Home({ setActivePage }) {
             boxShadow:"0 6px 20px rgba(196,31,96,0.3)",
             animation: mounted ? "homeAvatarIn 0.65s cubic-bezier(0.34,1.56,0.64,1) 0.05s both" : "none",
           }}>
-            <span style={{ fontFamily:"'Italiana',serif", fontSize:"1.3rem", color:"white", letterSpacing:"0.5px" }}>VV</span>
+            <span style={{ fontFamily:"'Fraunces Variable',serif", fontSize:"1.3rem", color:"white", letterSpacing:"0.5px" }}>VV</span>
           </div>
 
           <div>
             {/* Greeting */}
             <div style={{
-              fontFamily:"'Bodoni Moda',serif",
+              fontFamily:"'Fraunces Variable',serif",
               fontSize:"1.3rem",
               color:"var(--text-dark)",
               fontWeight:400,
@@ -269,7 +269,7 @@ export default function Home({ setActivePage }) {
             <div style={{
               fontSize:"0.82rem",
               color:"var(--text-soft)",
-              fontFamily:"'Nunito',sans-serif",
+              fontFamily:"'Nunito Variable',sans-serif",
               animation: mounted ? "homeSubIn 0.5s cubic-bezier(0.0,0.0,0.2,1) 0.25s both" : "none",
             }}>
               Vikas & Varsha · {now.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"})}
@@ -331,7 +331,7 @@ export default function Home({ setActivePage }) {
         padding:"0.5rem 1rem 0",
         animation: mounted ? `homeSubIn 0.5s ease 0.9s both` : "none",
       }}>
-        <span style={{ fontSize:"0.72rem", color:"var(--text-muted)", fontFamily:"'Nunito',sans-serif" }}>
+        <span style={{ fontSize:"0.72rem", color:"var(--text-muted)", fontFamily:"'Nunito Variable',sans-serif" }}>
           Made with 💕 for Vikas & Varsha
         </span>
       </div>

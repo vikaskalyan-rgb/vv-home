@@ -16,8 +16,9 @@ import Notes      from "./pages/Notes";
 import Cards      from "./pages/Cards";
 import Travel     from "./pages/Travel";
 import PWAInstallPrompt from "./components/PWAInstallPrompt";
+import DocumentViewer from "./components/DocumentViewer";
+import { Toaster, ConfirmHost, ApiStatus } from "./lib/ui";
 import { Icon }   from "./components/Icons";
-import "./App.css";
 
 const PAGE_TITLES = {
   dashboard: "Dashboard",   expenses:  "Expenses",
@@ -96,89 +97,128 @@ function useScrollReveal(contentKey) {
   }, [contentKey]);
 }
 
-/* ─── Page transition wrapper ─── */
+/* ─── Page transition wrapper (opacity + translate only: blur filters jank on phones) ─── */
 function PageTransition({ children, pageKey }) {
-  const ref = useRef(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.opacity = "0";
-    el.style.transform = "translateY(14px)";
-    el.style.filter = "blur(2px)";
-
-    const raf = requestAnimationFrame(() => {
-      el.style.transition =
-        "opacity 0.45s cubic-bezier(0.0,0.0,0.2,1), transform 0.45s cubic-bezier(0.0,0.0,0.2,1), filter 0.45s cubic-bezier(0.0,0.0,0.2,1)";
-      el.style.opacity = "1";
-      el.style.transform = "translateY(0)";
-      el.style.filter = "blur(0)";
-    });
-
-    return () => cancelAnimationFrame(raf);
-  }, [pageKey]);
-
   return (
-    <div ref={ref} style={{ minHeight: "100%" }}>
+    <div key={pageKey} className="vv-page-enter" style={{ minHeight: "100%" }}>
       {children}
     </div>
   );
 }
 
+const pageFromUrl = () => {
+  const page = new URLSearchParams(window.location.search).get("page");
+  return page && PAGE_TITLES[page] ? page : "home";
+};
+
+/* Android back / browser back closes the top sheet before leaving the page. */
+function useModalBackButton() {
+  useEffect(() => {
+    let pushed = 0;          // history entries we added for open sheets
+    let ignorePops = 0;      // pops we triggered ourselves
+    const count = () => document.querySelectorAll(".modal-overlay").length;
+    let last = count();
+
+    const obs = new MutationObserver(() => {
+      const n = count();
+      if (n > last) {
+        for (let i = last; i < n; i++) { history.pushState({ ...history.state, vvModal: true }, ""); pushed++; }
+      } else if (n < last && pushed > 0) {
+        // closed via UI — drop our history entry so Back doesn't need two presses
+        const drop = Math.min(pushed, last - n);
+        pushed -= drop; ignorePops += drop;
+        history.go(-drop);
+      }
+      last = n;
+      document.documentElement.classList.toggle("vv-modal-open", n > 0);
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+
+    const onPop = (e) => {
+      if (ignorePops > 0) { ignorePops--; e.stopImmediatePropagation(); return; }
+      if (pushed > 0 && count() > 0) {
+        pushed--;
+        e.stopImmediatePropagation();
+        const overlays = document.querySelectorAll(".modal-overlay");
+        const top = overlays[overlays.length - 1];
+        last = count() - 1;
+        (top.querySelector(".modal-close") || top).click();
+      }
+    };
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      const overlays = document.querySelectorAll(".modal-overlay");
+      const top = overlays[overlays.length - 1];
+      if (top) top.querySelector(".modal-close")?.click();
+    };
+    window.addEventListener("popstate", onPop, true);
+    window.addEventListener("keydown", onKey);
+    return () => { obs.disconnect(); window.removeEventListener("popstate", onPop, true); window.removeEventListener("keydown", onKey); };
+  }, []);
+}
+
 export default function App() {
-  const [activePage, setActivePage]   = useState("home");
-  const [prevPage,   setPrevPage]     = useState(null);
+  const [activePage, setActivePage]   = useState(pageFromUrl);
   const [topbarSolid, setTopbarSolid] = useState(false);
-  const [backPressed, setBackPressed] = useState(false);
+  const [showTitle, setShowTitle]     = useState(false);
   const touchStartX = useRef(null);
   const touchStartY = useRef(null);
   const contentRef  = useRef(null);
 
-  // Wire up scroll reveal whenever page changes
   useScrollReveal(activePage);
+  useModalBackButton();
 
-  // Read ?page= from URL on first load
+  // Deep link (?page=milk) → make sure Back goes Home instead of closing the app.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const page   = params.get("page");
-    if (page && (PAGE_TITLES[page] || page === "home")) setActivePage(page);
+    const start = pageFromUrl();
+    history.replaceState({ page: "home" }, "", window.location.pathname);
+    if (start !== "home") history.pushState({ page: start }, "", `?page=${start}`);
+    const onPop = (e) => {
+      const page = e.state?.page || pageFromUrl();
+      setActivePage(PAGE_TITLES[page] ? page : "home");
+      if (contentRef.current) contentRef.current.scrollTop = 0;
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
   }, []);
 
-  // Topbar becomes more opaque on scroll
+  // Top bar: gets solid on scroll; page title fades in once the big page heading is gone.
   useEffect(() => {
     const el = contentRef.current;
     if (!el) return;
-    const onScroll = () => setTopbarSolid(el.scrollTop > 8);
+    const onScroll = () => { setTopbarSolid(el.scrollTop > 8); setShowTitle(el.scrollTop > 72); };
+    onScroll();
     el.addEventListener("scroll", onScroll, { passive: true });
     return () => el.removeEventListener("scroll", onScroll);
   }, [activePage]);
 
-  // Navigate with tracking for animation direction
+  useEffect(() => {
+    document.title = activePage === "home" ? "VV Home" : `${PAGE_TITLES[activePage]} · VV Home`;
+  }, [activePage]);
+
   const navigate = useCallback((page) => {
-    setPrevPage(activePage);
+    if (page === activePage) return;
+    if (page === "home") { history.back(); return; }
+    history.pushState({ page }, "", `?page=${page}`);
     setActivePage(page);
-    // Scroll content back to top on page change
     if (contentRef.current) contentRef.current.scrollTop = 0;
   }, [activePage]);
 
-  // Back button with animated press feedback
   const handleBack = useCallback(() => {
-    setBackPressed(true);
-    setTimeout(() => setBackPressed(false), 200);
-    navigate("home");
-  }, [navigate]);
+    if (history.state?.page && history.state.page !== "home") history.back();
+    else { history.replaceState({ page: "home" }, "", window.location.pathname); setActivePage("home"); }
+  }, []);
 
-  // Swipe right from left edge to go home
+  // Swipe right from the left edge to go back
   const handleTouchStart = (e) => {
     touchStartX.current = e.touches[0].clientX;
     touchStartY.current = e.touches[0].clientY;
   };
-
   const handleTouchEnd = (e) => {
     if (touchStartX.current === null) return;
     const dx = e.changedTouches[0].clientX - touchStartX.current;
     const dy = Math.abs(e.changedTouches[0].clientY - touchStartY.current);
-    if (dx > 60 && dy < 80 && touchStartX.current < 40 && activePage !== "home") {
+    if (dx > 70 && dy < 60 && touchStartX.current < 28 && activePage !== "home" && !document.documentElement.classList.contains("vv-modal-open")) {
       handleBack();
     }
     touchStartX.current = null;
@@ -208,157 +248,47 @@ export default function App() {
   };
 
   return (
-    <div
-      style={{ minHeight: "100dvh", background: "var(--warm-50)", display: "flex", flexDirection: "column" }}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
-    >
-      {/* ── Cinematic Top Bar ── */}
-      <div style={{
-        position: "sticky",
-        top: 0,
-        zIndex: 100,
-        background: topbarSolid
-          ? "rgba(253,248,250,0.97)"
-          : "rgba(253,248,250,0.88)",
-        backdropFilter: "blur(24px) saturate(1.6)",
-        WebkitBackdropFilter: "blur(24px) saturate(1.6)",
-        borderBottom: topbarSolid
-          ? "1px solid rgba(240,220,228,0.7)"
-          : "1px solid rgba(240,220,228,0.35)",
-        padding: "0.75rem 1.25rem",
-        display: "flex",
-        alignItems: "center",
-        gap: "0.75rem",
-        minHeight: 56,
-        transition: "background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease",
-        boxShadow: topbarSolid
-          ? "0 1px 0 rgba(255,255,255,0.8), 0 2px 12px rgba(196,31,96,0.07)"
-          : "none",
-        animation: "revealDown 0.5s cubic-bezier(0.0,0.0,0.2,1) both",
-      }}>
+    <div className="vv-app" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+      <a href="#vv-main" className="vv-skip">Skip to content</a>
+      <ApiStatus />
 
-        {/* Back button / Logo */}
+      <header className={`vv-topbar ${topbarSolid ? "solid" : ""}`}>
         {isHome ? (
-          <div style={{
-            width: 36,
-            height: 36,
-            borderRadius: "50%",
-            background: "linear-gradient(135deg, var(--blush-400), var(--mauve-deep))",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            flexShrink: 0,
-            boxShadow: "0 3px 10px rgba(196,31,96,0.3)",
-            animation: "dropIn 0.5s cubic-bezier(0.34,1.56,0.64,1) both",
-          }}>
-            <span style={{ fontFamily: "'Italiana',serif", fontSize: "0.95rem", color: "white" }}>VV</span>
-          </div>
+          <div className="vv-logo" aria-hidden="true">VV</div>
         ) : (
-          <button
-            onClick={handleBack}
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: "50%",
-              background: "var(--warm-100)",
-              border: "1px solid rgba(196,31,96,0.08)",
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-              color: "var(--text-soft)",
-              transition: "all 0.15s cubic-bezier(0.34,1.56,0.64,1)",
-              transform: backPressed ? "scale(0.88)" : "scale(1)",
-              boxShadow: "0 1px 4px rgba(196,31,96,0.06)",
-              animation: "dropIn 0.4s cubic-bezier(0.34,1.56,0.64,1) both",
-            }}
-          >
+          <button className="vv-icon-btn" onClick={handleBack} aria-label="Back to home">
             <Icon.ChevronLeft size={20} />
           </button>
         )}
 
-        {/* Title area */}
-        <div style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
+        <div className="vv-topbar-title">
           {isHome ? (
-            <div style={{ animation: "titleReveal 0.6s cubic-bezier(0.77,0,0.175,1) both" }}>
-              <span style={{
-                fontFamily: "'Italiana',serif",
-                fontSize: "1.15rem",
-                color: "var(--text-dark)",
-                letterSpacing: "0.5px",
-              }}>
-                VV Home
-              </span>
-            </div>
+            <span className="vv-wordmark">VV Home</span>
           ) : (
-            <div
-              key={activePage}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "0.5rem",
-                animation: "titleReveal 0.45s cubic-bezier(0.0,0.0,0.2,1) both",
-              }}
-            >
-              {PageIcon && (
-                <div style={{
-                  flexShrink: 0,
-                  color: "var(--blush-400)",
-                  animation: "dropIn 0.5s cubic-bezier(0.34,1.56,0.64,1) 0.05s both",
-                }}>
-                  <PageIcon size={16} />
-                </div>
-              )}
-              <span style={{
-                fontFamily: "'Nunito',sans-serif",
-                fontWeight: 700,
-                fontSize: "1rem",
-                color: "var(--text-dark)",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}>
-                {PAGE_TITLES[activePage]}
-              </span>
-            </div>
+            <span key={activePage} className={`vv-topbar-page ${showTitle ? "show" : ""}`}>
+              {PageIcon && <PageIcon size={16} />}
+              <span>{PAGE_TITLES[activePage]}</span>
+            </span>
           )}
         </div>
 
-        {/* Topbar right — subtle date on home */}
         {isHome && (
-          <div style={{
-            fontSize: "0.72rem",
-            color: "var(--text-muted)",
-            fontFamily: "'Nunito',sans-serif",
-            fontWeight: 500,
-            letterSpacing: "0.04em",
-            animation: "fadeIn 0.6s ease 0.3s both",
-            flexShrink: 0,
-          }}>
+          <div className="vv-topbar-date">
             {new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}
           </div>
         )}
-      </div>
+      </header>
 
-      {/* ── Page Content with cinematic transition ── */}
-      <div
-        ref={contentRef}
-        style={{
-          flex: 1,
-          overflowY: "auto",
-          overflowX: "hidden",
-          padding: isHome ? "0" : "1.25rem 1rem 2rem",
-          WebkitOverflowScrolling: "touch",
-        }}
-      >
+      <main id="vv-main" ref={contentRef} className={`vv-scroll ${isHome ? "is-home" : ""}`}>
         <PageTransition pageKey={activePage}>
           {pages[activePage] ?? pages["home"]}
         </PageTransition>
-      </div>
+      </main>
 
       <PWAInstallPrompt />
+      <Toaster />
+      <ConfirmHost />
+      <DocumentViewer />
     </div>
   );
 }

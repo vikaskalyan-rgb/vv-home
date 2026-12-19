@@ -1,3 +1,5 @@
+import { localISO } from "../lib/date";
+import { confirmDialog } from "../lib/ui";
 import { useState, useEffect, useRef } from "react";
 import { Icon } from "../components/Icons";
 
@@ -27,7 +29,7 @@ function PillIcon({ size=20, style={} }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" style={style}><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>;
 }
 
-function today() { return new Date().toISOString().split("T")[0]; }
+function today() { return localISO(); }
 function fmtDate(d) { if(!d)return""; try{return new Date(d).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});}catch{return d;} }
 function daysBetween(a,b) { try{return Math.round((new Date(b)-new Date(a))/(1000*60*60*24));}catch{return 0;} }
 
@@ -210,6 +212,7 @@ export default function Periods() {
   };
 
   const removeLog=async(log)=>{
+    if (!(await confirmDialog({ title:"Delete this log?", confirmLabel:"Delete", danger:true }))) return;
     try{ await fetch(`${API_URL}/periods/${log.id}`,{method:"DELETE",headers:{"Content-Type":"application/json"}}); }catch{}
     setLogs(prev=>prev.filter(l=>l.date!==log.date));
   };
@@ -228,6 +231,7 @@ export default function Periods() {
   };
 
   const deleteTablet=async(id)=>{
+    if (!(await confirmDialog({ title:"Delete this reminder?", confirmLabel:"Delete", danger:true }))) return;
     try{ await fetch(`${API_URL}/health/tablets/${id}`,{method:"DELETE",headers:{"Content-Type":"application/json"}}); }catch{}
     setTablets(prev=>prev.filter(t=>t.id!==id));
     showToast("Removed");
@@ -282,7 +286,7 @@ export default function Periods() {
         ].map(({key,label,Icon:TabIcon,active})=>(
           <button key={key} onClick={()=>setActiveTab(key)} style={{
             padding:"0.55rem 1.2rem",borderRadius:10,border:"none",cursor:"pointer",
-            fontFamily:"'Nunito',sans-serif",fontWeight:600,fontSize:"0.88rem",
+            fontFamily:"'Nunito Variable',sans-serif",fontWeight:600,fontSize:"0.88rem",
             background:activeTab===key?"white":"transparent",
             color:activeTab===key?active:"var(--text-soft)",
             boxShadow:activeTab===key?"0 2px 8px rgba(196,31,96,0.1)":"none",
@@ -329,7 +333,7 @@ export default function Periods() {
                 onMouseDown={e=>e.currentTarget.style.transform="scale(0.88)"}
                 onMouseUp={e=>e.currentTarget.style.transform="scale(1)"}
                 style={{transition:"transform 0.15s cubic-bezier(0.34,1.56,0.64,1)"}}>
-                <Icon.ChevronLeft size={16}/> Prev
+                <Icon.ChevronLeft size={16}/><span className="vv-sr-only">Previous month</span>
               </button>
               <h2 key={`${month}-${year}`} className="font-serif"
                 style={{fontSize:"1.4rem",fontWeight:600,animation:`${navDir==="left"?"periodMonthIn":"periodMonthInLeft"} 0.35s cubic-bezier(0.34,1.56,0.64,1) both`}}>
@@ -339,7 +343,7 @@ export default function Periods() {
                 onMouseDown={e=>e.currentTarget.style.transform="scale(0.88)"}
                 onMouseUp={e=>e.currentTarget.style.transform="scale(1)"}
                 style={{transition:"transform 0.15s cubic-bezier(0.34,1.56,0.64,1)"}}>
-                Next <Icon.ChevronRight size={16}/>
+                <span className="vv-sr-only">Next month</span><Icon.ChevronRight size={16}/>
               </button>
             </div>
 
@@ -497,7 +501,7 @@ export default function Periods() {
                   padding:"1.25rem 1rem",borderRadius:16,
                   border:`1.5px solid ${info.border}`,background:info.bg,
                   cursor:"pointer",textAlign:"left",
-                  fontFamily:"'Nunito',sans-serif",
+                  fontFamily:"'Nunito Variable',sans-serif",
                   transition:"all 0.25s cubic-bezier(0.34,1.56,0.64,1)",
                   animation:mounted?`tabletCardIn 0.5s cubic-bezier(0.34,1.56,0.64,1) ${0.1+i*0.1}s both`:"none",
                 }}
@@ -644,7 +648,7 @@ export default function Periods() {
                   <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.75rem"}}>
                     {Object.entries(TABLET_TYPES).map(([key,info])=>(
                       <button key={key} onClick={()=>setTabletForm(f=>({...f,type:key}))}
-                        style={{padding:"0.8rem",borderRadius:12,cursor:"pointer",border:`2px solid ${tabletForm.type===key?info.color:"var(--warm-200)"}`,background:tabletForm.type===key?info.bg:"var(--warm-50)",fontFamily:"'Nunito',sans-serif",textAlign:"center",transition:"all 0.2s cubic-bezier(0.34,1.56,0.64,1)",transform:tabletForm.type===key?"scale(1.03)":"scale(1)"}}>
+                        style={{padding:"0.8rem",borderRadius:12,cursor:"pointer",border:`2px solid ${tabletForm.type===key?info.color:"var(--warm-200)"}`,background:tabletForm.type===key?info.bg:"var(--warm-50)",fontFamily:"'Nunito Variable',sans-serif",textAlign:"center",transition:"all 0.2s cubic-bezier(0.34,1.56,0.64,1)",transform:tabletForm.type===key?"scale(1.03)":"scale(1)"}}>
                         <div style={{fontSize:"1.4rem"}}>{info.emoji}</div>
                         <div style={{fontSize:"0.82rem",fontWeight:700,color:tabletForm.type===key?info.color:"var(--text-soft)",marginTop:"0.25rem"}}>{info.label}</div>
                       </button>

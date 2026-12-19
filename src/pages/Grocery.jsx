@@ -325,7 +325,7 @@ export default function Grocery() {
         >
           <div className="flex justify-between mb-sm">
             <span className="text-sm fw-600">Shopping Progress</span>
-            <span className="text-sm text-soft" style={{ fontFamily:"'Bodoni Moda',serif", fontSize:"1rem", color:"var(--sage-deep)" }}>
+            <span className="text-sm text-soft" style={{ fontFamily:"'Fraunces Variable',serif", fontSize:"1rem", color:"var(--sage-deep)" }}>
               {pct}%
             </span>
           </div>

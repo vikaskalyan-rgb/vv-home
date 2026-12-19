@@ -1,4 +1,7 @@
+import { localISO } from "../lib/date";
 import { useState, useEffect, useRef, useCallback } from "react";
+import StatementImport from "../components/StatementImport";
+import { toast, confirmDialog } from "../lib/ui";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
 const HDR = { "Content-Type": "application/json" };
@@ -55,7 +58,7 @@ const fmt     = (n) => `₹${Number(n||0).toLocaleString("en-IN")}`;
 const fmtDate = (d) => new Date(d).toLocaleDateString("en-IN",{day:"numeric",month:"short"});
 const parseBenefits = (b) => { try { return JSON.parse(b||"[]"); } catch { return []; } };
 const cycleLabel = (c) => { const [y,m]=c.split("-"); return new Date(y,m-1).toLocaleString("default",{month:"long",year:"numeric"}); };
-const currentCycle = () => new Date().toISOString().substring(0,7);
+const currentCycle = () => localISO().substring(0,7);
 
 /* ── Inject keyframes once ── */
 const CARD_STYLES = `
@@ -269,9 +272,9 @@ function CardVisual({ card, revealed, onRevealClick, isSelected, onClick, compac
 
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:compact?"0.6rem":"1rem",position:"relative",zIndex:1}}>
         <div>
-          <div style={{fontSize:"0.6rem",color:tcs,fontFamily:"'Nunito',sans-serif",textTransform:"uppercase",letterSpacing:"0.12em",marginBottom:2}}>{card.owner} · {card.type} Card</div>
-          <div style={{fontSize:compact?"0.88rem":"1rem",fontWeight:700,color:tc,fontFamily:"'Nunito',sans-serif",lineHeight:1.2}}>{card.name||"Card Name"}</div>
-          {!compact && <div style={{fontSize:"0.7rem",color:tcs,fontFamily:"'Nunito',sans-serif",marginTop:1}}>{card.bank}</div>}
+          <div style={{fontSize:"0.6rem",color:tcs,fontFamily:"'Nunito Variable',sans-serif",textTransform:"uppercase",letterSpacing:"0.12em",marginBottom:2}}>{card.owner} · {card.type} Card</div>
+          <div style={{fontSize:compact?"0.88rem":"1rem",fontWeight:700,color:tc,fontFamily:"'Nunito Variable',sans-serif",lineHeight:1.2}}>{card.name||"Card Name"}</div>
+          {!compact && <div style={{fontSize:"0.7rem",color:tcs,fontFamily:"'Nunito Variable',sans-serif",marginTop:1}}>{card.bank}</div>}
         </div>
         <NetworkLogo network={card.network} tc={tc}/>
       </div>
@@ -287,7 +290,7 @@ function CardVisual({ card, revealed, onRevealClick, isSelected, onClick, compac
             {card.cardNumberMasked && (
               <button
                 onClick={e=>{e.stopPropagation();onRevealClick&&onRevealClick();}}
-                style={{background:"rgba(255,255,255,0.14)",border:"none",borderRadius:7,padding:"4px 10px",cursor:"pointer",fontSize:"0.65rem",color:tc,fontFamily:"'Nunito',sans-serif",fontWeight:600,transition:"all 0.15s",backdropFilter:"blur(4px)"}}
+                style={{background:"rgba(255,255,255,0.14)",border:"none",borderRadius:7,padding:"4px 10px",cursor:"pointer",fontSize:"0.65rem",color:tc,fontFamily:"'Nunito Variable',sans-serif",fontWeight:600,transition:"all 0.15s",backdropFilter:"blur(4px)"}}
               >
                 {revealed?"🔓 Hide":"🔐 Reveal"}
               </button>
@@ -301,12 +304,12 @@ function CardVisual({ card, revealed, onRevealClick, isSelected, onClick, compac
               {card.validFrom && <div><div style={{fontSize:"0.52rem",color:tcs,textTransform:"uppercase",letterSpacing:"0.08em"}}>From</div><div style={{fontSize:"0.8rem",color:tc,fontFamily:"'Courier New',monospace"}}>{revealed?card.validFrom:"••/••"}</div></div>}
               {card.validThru && <div><div style={{fontSize:"0.52rem",color:tcs,textTransform:"uppercase",letterSpacing:"0.08em"}}>Thru</div><div style={{fontSize:"0.8rem",color:tc,fontFamily:"'Courier New',monospace"}}>{revealed?card.validThru:"••/••"}</div></div>}
             </div>
-            {card.cardLimit && <div style={{textAlign:"right"}}><div style={{fontSize:"0.52rem",color:tcs,textTransform:"uppercase",letterSpacing:"0.08em"}}>Limit</div><div style={{fontSize:"0.8rem",color:tc,fontFamily:"'Nunito',sans-serif",fontWeight:600}}>{fmt(card.cardLimit)}</div></div>}
+            {card.cardLimit && <div style={{textAlign:"right"}}><div style={{fontSize:"0.52rem",color:tcs,textTransform:"uppercase",letterSpacing:"0.08em"}}>Limit</div><div style={{fontSize:"0.8rem",color:tc,fontFamily:"'Nunito Variable',sans-serif",fontWeight:600}}>{fmt(card.cardLimit)}</div></div>}
           </div>
         </div>
       )}
       {compact && card.cardLimit && (
-        <div style={{fontSize:"0.78rem",color:tcs,fontFamily:"'Nunito',sans-serif",marginTop:4,position:"relative",zIndex:1}}>Limit: {fmt(card.cardLimit)}</div>
+        <div style={{fontSize:"0.78rem",color:tcs,fontFamily:"'Nunito Variable',sans-serif",marginTop:4,position:"relative",zIndex:1}}>Limit: {fmt(card.cardLimit)}</div>
       )}
     </div>
   );
@@ -494,7 +497,7 @@ function CardModal({ editCard, onSave, onClose }) {
                         transform: isSel ? "scale(1.01)" : "scale(1)",
                       }}>
                       <span style={{fontSize:"1.1rem"}}>{b.icon}</span>
-                      <span style={{fontFamily:"'Nunito',sans-serif",fontWeight:600,fontSize:"0.88rem",flex:1,color:isSel?"var(--blush-500)":"var(--text-dark)"}}>{b.label}</span>
+                      <span style={{fontFamily:"'Nunito Variable',sans-serif",fontWeight:600,fontSize:"0.88rem",flex:1,color:isSel?"var(--blush-500)":"var(--text-dark)"}}>{b.label}</span>
                       <div style={{width:20,height:20,borderRadius:"50%",background:isSel?"var(--blush-500)":"transparent",border:`2px solid ${isSel?"var(--blush-500)":"var(--warm-300)"}`,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,transition:"all 0.18s cubic-bezier(0.34,1.56,0.64,1)"}}>
                         {isSel&&<div style={{width:8,height:8,borderRadius:"50%",background:"white"}}/>}
                       </div>
@@ -553,7 +556,7 @@ function TxnModal({ cards, editTxn, onSave, onClose }) {
   const creditCards = cards.filter(c=>c.type==="Credit");
   const [form, setForm] = useState(editTxn
     ? {...editTxn,cardId:String(editTxn.cardId)}
-    : {cardId:creditCards[0]?.id||"",owner:"Vikas",description:"",amount:"",category:"Food & Dining",date:new Date().toISOString().split("T")[0]}
+    : {cardId:creditCards[0]?.id||"",owner:"Vikas",description:"",amount:"",category:"Food & Dining",date:localISO()}
   );
   return (
     <div className="modal-overlay" style={{animation:"overlayIn 0.2s ease both"}} onClick={onClose}>
@@ -612,8 +615,8 @@ function TransactionsTab({ cards }) {
   const [editTxn, setEditTxn]     = useState(null);
   const [markingPaid, setMarkingPaid] = useState(false);
   const [deletingId, setDeletingId]   = useState(null);
-  const [toast, setToast] = useState(null);
-  const showToast=(m)=>{setToast(m);setTimeout(()=>setToast(null),2500);};
+  const [importOpen, setImportOpen]   = useState(false);
+  const showToast=(m)=>toast(m);
 
   const loadCycles = async (cardId) => {
     const r = await fetch(`${API_URL}/card-transactions/cycles?cardId=${cardId}`,{headers:HDR});
@@ -645,6 +648,9 @@ function TransactionsTab({ cards }) {
   };
 
   const deleteTxn = async (id) => {
+    const t = txns.find(x=>x.id===id);
+    const ok = await confirmDialog({ title:"Delete this transaction?", message: t ? `${t.description} · ${fmt(t.amount)}` : undefined, confirmLabel:"Delete", danger:true });
+    if (!ok) return;
     setDeletingId(id);
     setTimeout(async()=>{
       await fetch(`${API_URL}/card-transactions/${id}`,{method:"DELETE",headers:HDR});
@@ -655,6 +661,8 @@ function TransactionsTab({ cards }) {
   };
 
   const markPaid = async () => {
+    const ok = await confirmDialog({ title:`Mark ${cycleLabel(selectedCycle)} as paid?`, message:"This locks every transaction in this cycle — they can't be edited or deleted afterwards.", confirmLabel:"Mark paid", icon:"✅" });
+    if (!ok) return;
     setMarkingPaid(true);
     try {
       const r=await fetch(`${API_URL}/card-transactions/mark-paid`,{method:"POST",headers:HDR,body:JSON.stringify({cardId:selectedCard,cycle:selectedCycle})});
@@ -684,7 +692,7 @@ function TransactionsTab({ cards }) {
           <button key={c.id} onClick={()=>setSelectedCard(c.id)}
             style={{
               flexShrink:0,padding:"0.5rem 1rem",borderRadius:20,border:"none",cursor:"pointer",
-              fontFamily:"'Nunito',sans-serif",fontWeight:600,fontSize:"0.82rem",
+              fontFamily:"'Nunito Variable',sans-serif",fontWeight:600,fontSize:"0.82rem",
               transition:"all 0.25s cubic-bezier(0.34,1.56,0.64,1)",
               background:String(selectedCard)===String(c.id)?"var(--blush-500)":"white",
               color:String(selectedCard)===String(c.id)?"white":"var(--text-dark)",
@@ -704,7 +712,7 @@ function TransactionsTab({ cards }) {
         {cycles.map(c=>(
           <button key={c} onClick={()=>setSelectedCycle(c)}
             style={{flexShrink:0,padding:"0.35rem 0.85rem",borderRadius:20,cursor:"pointer",
-              fontFamily:"'Nunito',sans-serif",fontWeight:600,fontSize:"0.78rem",
+              fontFamily:"'Nunito Variable',sans-serif",fontWeight:600,fontSize:"0.78rem",
               transition:"all 0.2s cubic-bezier(0.34,1.56,0.64,1)",
               background:selectedCycle===c?"var(--blush-500)":"var(--warm-50)",
               color:selectedCycle===c?"white":"var(--text-soft)",
@@ -720,23 +728,27 @@ function TransactionsTab({ cards }) {
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"1rem",padding:"0.9rem 1rem",background:"white",borderRadius:14,boxShadow:"0 2px 12px rgba(0,0,0,0.06)",border:"1px solid var(--warm-100)"}}>
         <div>
           <div style={{fontSize:"0.65rem",color:"var(--text-muted)",textTransform:"uppercase",letterSpacing:"0.08em"}}>Total Spent</div>
-          <div style={{fontFamily:"'Bodoni Moda',serif",fontSize:"1.4rem",color:"var(--blush-500)",fontWeight:400}}>
+          <div style={{fontFamily:"'Fraunces Variable',serif",fontSize:"1.4rem",color:"var(--blush-500)",fontWeight:400}}>
             <CountUp target={total} prefix="₹" duration={700}/>
           </div>
           <div style={{fontSize:"0.72rem",color:"var(--text-soft)"}}>{txns.length} transaction{txns.length!==1?"s":""}</div>
         </div>
         <div style={{display:"flex",flexDirection:"column",gap:"0.4rem",alignItems:"flex-end"}}>
           {isPaid ? (
-            <span style={{background:"rgba(90,154,120,0.12)",color:"var(--sage-deep)",borderRadius:20,padding:"6px 14px",fontSize:"0.8rem",fontWeight:700,fontFamily:"'Nunito',sans-serif",animation:"benefitPopIn 0.4s cubic-bezier(0.34,1.56,0.64,1) both"}}>✅ Bill Paid</span>
+            <span style={{background:"rgba(90,154,120,0.12)",color:"var(--sage-deep)",borderRadius:20,padding:"6px 14px",fontSize:"0.8rem",fontWeight:700,fontFamily:"'Nunito Variable',sans-serif",animation:"benefitPopIn 0.4s cubic-bezier(0.34,1.56,0.64,1) both"}}>✅ Bill Paid</span>
           ) : hasUnpaid ? (
             <button onClick={markPaid} disabled={markingPaid}
-              style={{background:"var(--blush-500)",color:"white",border:"none",borderRadius:20,padding:"6px 14px",fontSize:"0.8rem",fontWeight:700,cursor:"pointer",fontFamily:"'Nunito',sans-serif",opacity:markingPaid?0.7:1,transition:"all 0.2s cubic-bezier(0.34,1.56,0.64,1)"}}>
+              style={{background:"var(--blush-500)",color:"white",border:"none",borderRadius:20,padding:"6px 14px",fontSize:"0.8rem",fontWeight:700,cursor:"pointer",fontFamily:"'Nunito Variable',sans-serif",opacity:markingPaid?0.7:1,transition:"all 0.2s cubic-bezier(0.34,1.56,0.64,1)"}}>
               {markingPaid?"Marking...":"✓ Mark Bill Paid"}
             </button>
           ) : null}
           <button onClick={()=>{setEditTxn(null);setTxnModal(true);}}
-            style={{background:"white",color:"var(--blush-500)",border:"1.5px solid var(--blush-300)",borderRadius:20,padding:"6px 14px",fontSize:"0.8rem",fontWeight:700,cursor:"pointer",fontFamily:"'Nunito',sans-serif",transition:"all 0.2s cubic-bezier(0.34,1.56,0.64,1)"}}>
+            style={{background:"white",color:"var(--blush-500)",border:"1.5px solid var(--blush-300)",borderRadius:20,padding:"6px 14px",fontSize:"0.8rem",fontWeight:700,cursor:"pointer",fontFamily:"'Nunito Variable',sans-serif",transition:"all 0.2s cubic-bezier(0.34,1.56,0.64,1)"}}>
             + Add Spend
+          </button>
+          <button onClick={()=>setImportOpen(true)}
+            style={{background:"var(--ink)",color:"white",border:"none",borderRadius:20,padding:"6px 14px",fontSize:"0.8rem",fontWeight:700,cursor:"pointer",fontFamily:"inherit",display:"inline-flex",alignItems:"center",gap:6}}>
+            ⇪ Import statement
           </button>
         </div>
       </div>
@@ -788,7 +800,21 @@ function TransactionsTab({ cards }) {
       )}
 
       {txnModal && <TxnModal cards={cards} editTxn={editTxn} onSave={saveTxn} onClose={()=>{setTxnModal(false);setEditTxn(null);}}/>}
-      {toast && <div className="toast-container"><div className="toast success">{toast}</div></div>}
+      <StatementImport
+        open={importOpen}
+        onClose={()=>setImportOpen(false)}
+        mode="card"
+        categories={EXPENSE_CATEGORIES}
+        cards={creditCards}
+        defaultCardId={selectedCard}
+        onImported={(n,{latestDate,cardId:cid}={})=>{
+          const card = cid || selectedCard;
+          const cyc = latestDate ? latestDate.slice(0,7) : selectedCycle;
+          if (String(card)!==String(selectedCard)) setSelectedCard(Number(card)); else loadCycles(card);
+          setSelectedCycle(cyc);
+          if (String(card)===String(selectedCard) && cyc===selectedCycle) loadTxns(card,cyc);
+        }}
+      />
     </div>
   );
 }
@@ -824,7 +850,7 @@ function SummaryTab({ cards }) {
   useEffect(()=>{ if(creditCards.length>0) load(cycle); },[cycle,cards.length]);
 
   const grandTotal = Object.values(data).reduce((s,d)=>s+d.total,0);
-  const months = Array.from({length:6},(_,i)=>{ const d=new Date(); d.setMonth(d.getMonth()-i); return d.toISOString().substring(0,7); });
+  const months = Array.from({length:6},(_,i)=>{ const d=new Date(); d.setMonth(d.getMonth()-i); return localISO(d).substring(0,7); });
 
   return (
     <div style={{animation:"tabContentIn 0.35s ease both"}}>
@@ -832,7 +858,7 @@ function SummaryTab({ cards }) {
         {months.map(m=>(
           <button key={m} onClick={()=>setCycle(m)}
             style={{flexShrink:0,padding:"0.35rem 0.85rem",borderRadius:20,border:"none",cursor:"pointer",
-              fontFamily:"'Nunito',sans-serif",fontWeight:600,fontSize:"0.78rem",
+              fontFamily:"'Nunito Variable',sans-serif",fontWeight:600,fontSize:"0.78rem",
               transition:"all 0.2s cubic-bezier(0.34,1.56,0.64,1)",
               background:cycle===m?"var(--blush-500)":"var(--warm-50)",
               color:cycle===m?"white":"var(--text-soft)",
@@ -855,7 +881,7 @@ function SummaryTab({ cards }) {
         <div style={{fontSize:"0.72rem",opacity:0.8,textTransform:"uppercase",letterSpacing:"0.12em",marginBottom:"0.4rem"}}>
           Total Credit Card Spend · {cycleLabel(cycle)}
         </div>
-        <div style={{fontFamily:"'Bodoni Moda',serif",fontSize:"2.2rem",fontWeight:400}}>
+        <div style={{fontFamily:"'Fraunces Variable',serif",fontSize:"2.2rem",fontWeight:400}}>
           {mounted ? <CountUp target={grandTotal} prefix="₹" duration={900}/> : fmt(grandTotal)}
         </div>
         <div style={{fontSize:"0.8rem",opacity:0.75,marginTop:"0.3rem"}}>{creditCards.length} credit card{creditCards.length!==1?"s":""}</div>
@@ -931,7 +957,9 @@ function CardsTab({ cards, onAddCard, onEditCard, onDeleteCard }) {
 
   const handleReveal=(cardId)=>{ if(revealed[cardId]) setRevealed(p=>({...p,[cardId]:false})); else setPinContext({cardId,action:"reveal"}); };
 
-  const handleDelete = (cardId) => {
+  const handleDelete = async (cardId) => {
+    const c = cards.find(x=>x.id===cardId);
+    if (!(await confirmDialog({ title:`Delete ${c?.name||"this card"}?`, message:"The card and its details will be removed from the wallet.", confirmLabel:"Delete card", danger:true }))) return;
     setDeletingId(cardId);
     setTimeout(()=>{ onDeleteCard(cardId); setDeletingId(null); }, 600);
   };
@@ -960,7 +988,7 @@ function CardsTab({ cards, onAddCard, onEditCard, onDeleteCard }) {
         <div style={{display:"flex",gap:"0.35rem",flexWrap:"wrap"}}>
           {PRESET_BENEFITS.map(b=>(
             <button key={b.key} onClick={()=>setFilterBenefit(filterBenefit===b.key?null:b.key)}
-              style={{fontSize:"0.72rem",padding:"0.28rem 0.65rem",borderRadius:20,cursor:"pointer",fontFamily:"'Nunito',sans-serif",fontWeight:500,
+              style={{fontSize:"0.72rem",padding:"0.28rem 0.65rem",borderRadius:20,cursor:"pointer",fontFamily:"'Nunito Variable',sans-serif",fontWeight:500,
                 transition:"all 0.18s cubic-bezier(0.34,1.56,0.64,1)",
                 background:filterBenefit===b.key?"var(--blush-500)":"white",
                 color:filterBenefit===b.key?"white":"var(--text-soft)",
@@ -982,8 +1010,8 @@ function CardsTab({ cards, onAddCard, onEditCard, onDeleteCard }) {
           <div key={owner}>
             {(getCards(owner,"Credit").length>0||getCards(owner,"Debit").length>0) && (
               <div style={{display:"flex",alignItems:"center",gap:"0.75rem",marginBottom:"1rem",marginTop:"0.5rem"}}>
-                <div style={{width:36,height:36,borderRadius:"50%",background:`linear-gradient(135deg,${owner==="Vikas"?"#e85d94,#c44d8a":"#7b6fa0,#4a3f6b"})`,display:"flex",alignItems:"center",justifyContent:"center",color:"white",fontFamily:"'Bodoni Moda',serif",fontSize:"1rem"}}>{owner[0]}</div>
-                <div style={{fontFamily:"'Bodoni Moda',serif",fontSize:"1.2rem",color:"var(--text-dark)"}}>{owner}'s Cards</div>
+                <div style={{width:36,height:36,borderRadius:"50%",background:`linear-gradient(135deg,${owner==="Vikas"?"#e85d94,#c44d8a":"#7b6fa0,#4a3f6b"})`,display:"flex",alignItems:"center",justifyContent:"center",color:"white",fontFamily:"'Fraunces Variable',serif",fontSize:"1rem"}}>{owner[0]}</div>
+                <div style={{fontFamily:"'Fraunces Variable',serif",fontSize:"1.2rem",color:"var(--text-dark)"}}>{owner}'s Cards</div>
               </div>
             )}
             {[["Credit","💳"],["Debit","🏧"]].map(([type,icon])=>{
@@ -993,7 +1021,7 @@ function CardsTab({ cards, onAddCard, onEditCard, onDeleteCard }) {
                 <div key={type} style={{marginBottom:"1.5rem"}}>
                   <div style={{display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.75rem",paddingBottom:"0.4rem",borderBottom:"1.5px solid var(--warm-100)"}}>
                     <span>{icon}</span>
-                    <span style={{fontFamily:"'Bodoni Moda',serif",fontSize:"1rem",color:"var(--text-dark)"}}>{type} Cards</span>
+                    <span style={{fontFamily:"'Fraunces Variable',serif",fontSize:"1rem",color:"var(--text-dark)"}}>{type} Cards</span>
                     <span style={{marginLeft:"auto",fontSize:"0.7rem",color:"var(--text-muted)",background:"var(--warm-100)",borderRadius:20,padding:"2px 8px"}}>{typeCards.length}</span>
                   </div>
                   <div style={{display:"flex",flexDirection:"column",gap:"0.9rem"}}>
@@ -1032,7 +1060,7 @@ function CardsTab({ cards, onAddCard, onEditCard, onDeleteCard }) {
                                       fontSize:"0.73rem",background:"rgba(196,77,138,0.07)",
                                       color:"var(--blush-500)",borderRadius:20,padding:"3px 9px",
                                       border:"1px solid rgba(196,77,138,0.13)",
-                                      fontFamily:"'Nunito',sans-serif",fontWeight:600,
+                                      fontFamily:"'Nunito Variable',sans-serif",fontWeight:600,
                                       animation:`benefitPopIn 0.35s cubic-bezier(0.34,1.56,0.64,1) ${bi*0.04}s both`,
                                     }}>
                                       {ben.icon} {ben.label}
@@ -1171,7 +1199,7 @@ export default function Cards() {
           <button key={t.key} onClick={()=>setTab(t.key)}
             style={{
               flex:1,padding:"0.6rem 0.25rem",borderRadius:11,border:"none",cursor:"pointer",
-              fontFamily:"'Nunito',sans-serif",fontWeight:700,fontSize:"0.78rem",
+              fontFamily:"'Nunito Variable',sans-serif",fontWeight:700,fontSize:"0.78rem",
               transition:"all 0.25s cubic-bezier(0.34,1.56,0.64,1)",
               background:tab===t.key?"white":"transparent",
               color:tab===t.key?"var(--blush-500)":"var(--text-soft)",
