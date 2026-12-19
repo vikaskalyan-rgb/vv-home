@@ -70,6 +70,7 @@ export default function StatementImport({ open, onClose, mode = "expenses", cate
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dupSource]);
 
+  const cardByLast4 = (l4) => cards.find((c) => String(c.cardNumberMasked || "").replace(/\D/g, "").endsWith(l4));
   const defaultSelected = (r) => r.type === "debit" && !r.duplicateOf && !r.transfer;
 
   async function handleFile(f, pw) {
@@ -89,8 +90,8 @@ export default function StatementImport({ open, onClose, mode = "expenses", cate
           ...t,
           id: i,
           category: categorize(`${t.description} ${t.raw}`, categories, fallbackCat),
-          // card mode: every row is card spend; bank mode: flag money that isn't spending
-          transfer: mode === "card" ? null : guessTransfer(`${t.description} ${t.raw}`),
+          // flag money that isn't spending: card-bill payments (any mode), transfers between you (bank mode)
+          transfer: (() => { const g = guessTransfer(`${t.description} ${t.raw}`); return mode === "card" && g !== "card-bill" ? null : g; })(),
           selected: false,
         }));
         setRows(flagged.map((r) => ({ ...r, selected: defaultSelected(r) })));
@@ -119,6 +120,8 @@ export default function StatementImport({ open, onClose, mode = "expenses", cate
   const selected = scoped.filter((r) => r.selected);
   const selectedTotal = selected.reduce((s, r) => s + (r.type === "debit" ? r.amount : -r.amount), 0);
   const dupCount = rows.filter((r) => r.duplicateOf).length;
+  const billCount = rows.filter((r) => r.transfer === "card-bill").length;
+  const billShare = rows.length ? billCount / rows.length : 0;
   const range = useMemo(() => {
     if (!rows.length) return "";
     const ds = rows.map((r) => r.date).sort();
@@ -254,6 +257,7 @@ export default function StatementImport({ open, onClose, mode = "expenses", cate
           <ul className="vv-import-tips">
             <li><b>Works with</b> e-statements from HDFC, ICICI, SBI, Axis, Kotak and most other banks and cards: PDF, Excel, CSV or HDFC's TXT download.</li>
             <li><b>Password-protected PDF?</b> We'll ask for the password. It's only used to open the file on this device.</li>
+            <li><b>CRED statement?</b> It lists bill payments and CRED UPI payments, not card purchases. We untick bill payments and flag UPI payments already imported from your bank.</li>
             <li><b>Nothing is saved</b> until you review the list and tap Add.</li>
           </ul>
         </div>
@@ -292,6 +296,18 @@ export default function StatementImport({ open, onClose, mode = "expenses", cate
                 <div className="vv-review-sub">{range}{dupCount ? ` · ${dupCount} already in the app?` : ""}</div>
               </div>
             </div>
+
+            {billShare >= 0.4 && (
+              <div className="vv-alert info" role="note">
+                <Icon.AlertTriangle size={18} />
+                <span>
+                  <b>{billCount} of these are credit-card bill payments</b>, not purchases. They're unticked so nothing is counted twice.
+                  {mode === "card"
+                    ? " To see what you actually bought on a card, import that card's own statement (from the bank's app or email)."
+                    : " The individual card spends live on each card's own statement. Import those from My Cards → Transactions."}
+                </span>
+              </div>
+            )}
 
             {mode === "expenses" ? (
               <div className="vv-field-row">
@@ -359,13 +375,13 @@ export default function StatementImport({ open, onClose, mode = "expenses", cate
                       />
                       <div className="vv-txn-meta">
                         <span className="vv-num">{fmtDay(r.date)}</span>
-                        {(r.type === "debit" || mode === "card") && (
+                        {(r.type === "debit" || mode === "card") && r.transfer !== "card-bill" && (
                           <select className="vv-cat" value={r.category} onChange={(e) => update(r.id, { category: e.target.value })} aria-label="Category" disabled={step === "saving"}>
                             {categories.map((c) => <option key={c}>{c}</option>)}
                           </select>
                         )}
                         {r.type === "credit" && mode === "expenses" && <span className="vv-tag ok">Income</span>}
-                        {r.transfer === "card-bill" && <span className="vv-tag warn" title="Credit card bill payment — the spends are already tracked on the card">Card bill</span>}
+                        {r.transfer === "card-bill" && <span className="vv-tag warn" title="Credit card bill payment — the spends are already tracked on the card">{r.cardLast4 && cardByLast4(r.cardLast4) ? `Bill · ${cardByLast4(r.cardLast4).name}` : "Card bill"}</span>}
                         {r.transfer === "between-you" && <span className="vv-tag warn" title="Transfer between Vikas and Varsha">Between you two</span>}
                         {r.duplicateOf && <span className="vv-tag warn" title={`Matches “${r.duplicateOf}”`}>Already added?</span>}
                         {r.uncertain && <button className="vv-tag info" onClick={() => update(r.id, { type: r.type === "debit" ? "credit" : "debit" })} title="We weren't sure if this was money in or out — tap to flip">Check: {r.type === "debit" ? "spend" : "money in"} ⇄</button>}

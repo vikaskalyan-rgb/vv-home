@@ -549,3 +549,5 @@ html.vv-modal-open .vv-scroll { overflow: hidden !important; }
 .vv-month-chips { margin: 0 -1rem .75rem; padding: 2px 1rem; }
 .vv-chip-scroll { scroll-padding-inline: 0.75rem; }
 .vv-month-chips { scroll-padding-inline: 1rem; }
+.vv-alert.info { background: #f3f6ff; color: #2c3e70; border-color: #dbe3fb; margin: 0 0 .75rem; }
+.vv-alert.info b { color: #1d2b55; }

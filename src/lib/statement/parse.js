@@ -118,6 +118,11 @@ export function rowsToTransactions(rows, map, { kind = "bank", continuation = ()
     const desc = cellStr(get("desc"));
 
     if (!date) {
+      // "failed" / "declined" printed under a transaction (CRED, wallets) → drop it
+      if (last && row.some((c) => /^\s*(failed|declined|unsuccessful|cancelled|canceled|reversed|pending)\s*$/i.test(cellStr(c)))) {
+        last.failed = true;
+        continue;
+      }
       // continuation of the previous narration?
       const moneyish = ["debit", "credit", "amount", "balance"].some((k) => parseAmount(get(k)));
       if (last && desc && !moneyish && !SKIP_DESC.test(desc) && continuation(r)) {
@@ -158,6 +163,11 @@ export function rowsToTransactions(rows, map, { kind = "bank", continuation = ()
 
 /** For single-amount-column bank files: balance going down ⇒ debit. */
 function inferTypesFromBalance(txns) {
+  // No balance column at all (CRED, wallet & payment-app exports): a plain list of payments.
+  if (!txns.some((t) => t.balance !== undefined)) {
+    txns.forEach((t) => { if (!t.type) t.type = "debit"; });
+    return;
+  }
   for (let i = 0; i < txns.length; i++) {
     const t = txns[i];
     if (t.type) continue;
@@ -176,15 +186,25 @@ function inferTypesFromBalance(txns) {
   }
 }
 
+// "AXIS FLIPKART 6750" — a card bill paid through CRED / bank bill-pay (issuer + card name + last 4)
+const ISSUERS = "axis|sbi|hdfc|icici|yes|idfc|indusind|kotak|au|rbl|amex|american express|hsbc|standard chartered|sc|citi|bob|bank of baroda|federal|onecard|one card|hsbc|dbs|idbi|pnb|canara|union";
+const CARD_BILL_ROW = new RegExp(`^(?:${ISSUERS})\\b[a-z &.'-]*?\\s(\\d{4})$`, "i");
+
 function finalize(txns) {
-  return txns.map((t) => ({
-    date: t.date,
-    raw: t.raw,
-    description: cleanDescription(t.raw) || "Transaction",
-    amount: t.amount,
-    type: t.type || "debit",
-    uncertain: !!t.uncertain,
-  }));
+  return txns.filter((t) => !t.failed).map((t) => {
+    const raw = String(t.raw || "").replace(/\s*transaction\s+id\s*:.*$/i, "").trim();
+    const bill = raw.match(CARD_BILL_ROW);
+    const name = bill ? raw.slice(0, -4).trim() : "";
+    return {
+      date: t.date,
+      raw,
+      description: bill ? `${titleCase(name)} card bill ••${bill[1]}` : (cleanDescription(raw) || "Transaction"),
+      amount: t.amount,
+      type: t.type || "debit",
+      uncertain: !!t.uncertain,
+      ...(bill ? { cardLast4: bill[1] } : {}),
+    };
+  });
 }
 
 /** Spreadsheet / CSV rows (first matching header row wins). */
@@ -462,7 +482,7 @@ export function guessTransfer(text, names = ["Vikas", "Varsha"]) {
   const t = String(text || "");
   const merchant = cleanDescription(t);
   const raw = t.replace(/paid\s+via\s+cred/gi, ""); // "PAID VIA CRED" = paid with the CRED app, still a real spend
-  if (/^cred\b/i.test(merchant) || /\bcred\s*club\b|credit\s*card\s*(bill|payment|pay)|\bcc\s*(bill|payment)\b|card\s*bill/i.test(raw)) return "card-bill";
+  if (/^cred\b|card bill ••\d{4}/i.test(merchant) || /card bill ••\d{4}/i.test(t) || CARD_BILL_ROW.test(t.trim()) || /\bcred\s*club\b|credit\s*card\s*(bill|payment|pay)|\bcc\s*(bill|payment)\b|card\s*bill/i.test(raw)) return "card-bill";
   if (names.some((n) => new RegExp(`\\b${n}\\b`, "i").test(t))) return "between-you";
   return null;
 }
