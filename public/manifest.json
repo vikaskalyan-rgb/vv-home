@@ -3,6 +3,7 @@
   "short_name": "VV Home",
   "description": "Vikas & Varsha Family Dashboard",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#fdf8fa",
   "theme_color": "#fdf8fa",
@@ -87,5 +88,11 @@
         }
       ]
     }
-  ]
+  ],
+  "launch_handler": {
+    "client_mode": [
+      "navigate-existing",
+      "auto"
+    ]
+  }
 }
